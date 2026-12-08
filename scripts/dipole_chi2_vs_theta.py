@@ -152,58 +152,74 @@ def main():
     ap.add_argument("--continuous", action="store_true", help="Nelder-Mead in (alpha_high, ln t0) at every theta_obs")
     ap.add_argument("--workers", type=int, default=20)
     ap.add_argument("--no-quaia", action="store_true", help="CC + SN + CatWISE only")
+    ap.add_argument("--replot", action="store_true", help="redraw the figure from the saved json")
     args = ap.parse_args()
     set_quaia(not args.no_quaia)
-    A, T, TH, C, CW, QW, c_l = grid()
-    rows = grid_rows(A, T, TH, C, CW, QW)
-    name = "dipole_chi2_vs_theta"
-    if args.continuous:
-        by_theta = {r["theta_obs"]: r for r in rows}
-        tasks = [(float(th), by_theta[min(by_theta, key=lambda g: abs(g - th))], c_l) for th in THETA_CONTINUOUS]
-        with ProcessPoolExecutor(max_workers=args.workers, initializer=set_quaia, initargs=(not args.no_quaia,)) as ex:
-            rows = list(ex.map(refine, tasks))
-        name += "_continuous"
     sfx = "_noquaia" if args.no_quaia else ""
-    name += sfx
-    ref = {r["model"]: r for r in json.loads((JSON / "compare_dipole_models.json").read_text())["rows"]}
-    lcdm = ref["LCDM"]["total"]
-    out = {"rows": rows, "references_total": {"LCDM": lcdm, "LCDM + common dipole": ref["LCDM + common dipole"]["total"],
-                                              "LCDM + two dipoles": ref["LCDM + two dipoles"]["total"]}}
-    if args.no_quaia:   # LCDM pays the whole CatWISE excess; an ad hoc amplitude fits it exactly
-        out["references_total"] = {"LCDM": ref["LCDM"]["chi2_catwise"]}
-    (JSON / f"{name}.json").write_text(json.dumps(out, indent=1))
-    for r in rows:
-        w = r["with_cc_sn"]
-        print(f"theta {r['theta_obs']:5.2f}: total {w['total']:6.2f} (CC+SN {w['dchi2_cc_sn']:+.2f}, CatWISE {w['catwise']:.2f}, "
-              f"Quaia {w['quaia']:.2f}) at t0 {w['t0']:.2f}, alpha {w['alpha_high']:.2f};  dipoles only {r['dipoles_only']['chi2']:.2f}")
+    if args.replot:   # redraw from the saved json
+        out = json.loads((JSON / ("dipole_chi2_vs_theta" + ("_continuous" if args.continuous else "") + sfx + ".json")).read_text())
+        rows = out["rows"]
+    else:
+        A, T, TH, C, CW, QW, c_l = grid()
+        rows = grid_rows(A, T, TH, C, CW, QW)
+        name = "dipole_chi2_vs_theta"
+        if args.continuous:
+            by_theta = {r["theta_obs"]: r for r in rows}
+            tasks = [(float(th), by_theta[min(by_theta, key=lambda g: abs(g - th))], c_l) for th in THETA_CONTINUOUS]
+            with ProcessPoolExecutor(max_workers=args.workers, initializer=set_quaia, initargs=(not args.no_quaia,)) as ex:
+                rows = list(ex.map(refine, tasks))
+            name += "_continuous"
+        name += sfx
+        ref = {r["model"]: r for r in json.loads((JSON / "compare_dipole_models.json").read_text())["rows"]}
+        lcdm = ref["LCDM"]["total"]
+        out = {"rows": rows, "references_total": {"LCDM": lcdm, "LCDM + common dipole": ref["LCDM + common dipole"]["total"],
+                                                  "LCDM + two dipoles": ref["LCDM + two dipoles"]["total"]}}
+        if args.no_quaia:   # LCDM pays the whole CatWISE excess; an ad hoc amplitude fits it exactly
+            out["references_total"] = {"LCDM": ref["LCDM"]["chi2_catwise"]}
+        (JSON / f"{name}.json").write_text(json.dumps(out, indent=1))
+        for r in rows:
+            w = r["with_cc_sn"]
+            print(f"theta {r['theta_obs']:5.2f}: total {w['total']:6.2f} (CC+SN {w['dchi2_cc_sn']:+.2f}, CatWISE {w['catwise']:.2f}, "
+                  f"Quaia {w['quaia']:.2f}) at t0 {w['t0']:.2f}, alpha {w['alpha_high']:.2f};  dipoles only {r['dipoles_only']['chi2']:.2f}")
+
 
     th = np.array([r["theta_obs"] for r in rows])
     g = lambda key, sub: np.array([r[key][sub] for r in rows])
     plt.rcParams.update({"font.size": 11, "mathtext.fontset": "dejavuserif", "font.family": "DejaVu Serif"})
-    fig, ax = plt.subplots(figsize=(7.2, 4.6), dpi=180)
     x = np.where(th > 0, th, 0.1)   # theta_obs = 0 drawn at the left edge of the log axis
+    xticks, xlabels = [0.1, 0.5, 1, 2, 5, 10, 20, 45], ["0", "0.5", "1", "2", "5", "10", "20", "45"]
+    xlabel = r"Observer sector $\vartheta_{\rm obs}$ [deg] ($t_0$ and $\alpha_{\rm high}$ fitted at each value)"
     if args.no_quaia:
-        ax.plot(x, g("with_cc_sn", "total"), color="k", lw=2.0, label=r"total: CC + SN + CatWISE")
-        ax.plot(x, g("with_cc_sn", "catwise"), color="#1a9641", lw=1.6, label="CatWISE")
-        ax.plot(x, g("with_cc_sn", "dchi2_cc_sn"), color="#08306b", lw=1.4, ls=":", label=r"CC + SN ($\chi^2-\chi^2_{\Lambda{\rm CDM}}$)")
+        # (a) chi2 of the CatWISE amplitude on a logarithmic axis, with the value of flat LCDM (kinematic dipole only);
+        # (b) chronometers + supernovae as a difference with flat LCDM on a linear axis (LCDM is zero).
+        l0 = out["references_total"]["LCDM"]
+        fig, (ax, bx) = plt.subplots(2, 1, figsize=(7.2, 6.2), dpi=180, sharex=True, gridspec_kw={"height_ratios": [1.5, 1], "hspace": 0.08})
+        ax.plot(x, g("with_cc_sn", "catwise"), color="#1a9641", lw=1.8)
+        ax.axhline(l0, color="#c00000", lw=0.9)
+        ax.text(45, l0 * 1.15, r"flat $\Lambda$CDM", color="#c00000", fontsize=8, ha="right", va="bottom")
+        ax.set_yscale("log"); ax.set_ylim(1e-5, 1e2)
+        ax.set_ylabel(r"$\chi^2$ of the CatWISE amplitude")
+        bx.plot(x, g("with_cc_sn", "dchi2_cc_sn"), color="#08306b", lw=1.6)
+        bx.axhline(0, color="#c00000", lw=0.9)
+        bx.set_ylabel(r"$\chi^2-\chi^2_{\Lambda{\rm CDM}}$ of CC + SN")
+        bx.set_xscale("log"); bx.set_xlim(0.1, 45); bx.set_xticks(xticks); bx.set_xticklabels(xlabels); bx.set_xlabel(xlabel)
+        for a_ in (ax, bx):
+            a_.tick_params(which="both", direction="in")
+        fig.align_ylabels([ax, bx])
     else:
+        fig, ax = plt.subplots(figsize=(7.2, 4.6), dpi=180)
         ax.plot(x, g("with_cc_sn", "total"), color="k", lw=2.0, label=r"total: CC + SN + CatWISE + Quaia")
         ax.plot(x, g("with_cc_sn", "quaia"), color="#E08A00", lw=1.6, label="Quaia slices")
         ax.plot(x, g("with_cc_sn", "catwise"), color="#1a9641", lw=1.6, label="CatWISE")
         ax.plot(x, g("dipoles_only", "chi2"), color="0.45", lw=1.2, ls="--", label="dipoles alone (lower bound of the geometry)")
-    for name, ls in [(k, v) for k, v in (("LCDM", "-"), ("LCDM + common dipole", "-."), ("LCDM + two dipoles", (0, (1, 1))))
-                     if k in out["references_total"]]:
-        ax.axhline(out["references_total"][name], color="#c00000", lw=0.9, ls=ls)
-        ax.text(45, out["references_total"][name] + (0.4 if args.no_quaia else 0.8), {"LCDM": r"$\Lambda$CDM", "LCDM + common dipole": r"$\Lambda$CDM + 1 ad hoc amplitude",
-                "LCDM + two dipoles": r"$\Lambda$CDM + 2 ad hoc amplitudes"}[name], color="#c00000", fontsize=8, ha="right", va="bottom")
-    ax.set_xscale("log")
-    ax.set_xlim(0.1, 45); ax.set_ylim(-1 if args.no_quaia else 0, 35 if args.no_quaia else 62)
-    ax.set_xticks([0.1, 0.5, 1, 2, 5, 10, 20, 45]); ax.set_xticklabels(["0", "0.5", "1", "2", "5", "10", "20", "45"])
-    ax.set_xlabel(r"Observer sector $\vartheta_{\rm obs}$ [deg] ($t_0$ and $\alpha_{\rm high}$ fitted at each value)")
-    ax.set_ylabel(r"$\chi^2$")
-    ax.legend(fontsize=8, loc="center right", bbox_to_anchor=(1.0, 0.62), framealpha=0.9)
-    if args.no_quaia:
-        ax.axhline(0, color="0.6", lw=0.6)
+        for name, ls in [(k, v) for k, v in (("LCDM", "-"), ("LCDM + common dipole", "-."), ("LCDM + two dipoles", (0, (1, 1))))
+                         if k in out["references_total"]]:
+            ax.axhline(out["references_total"][name], color="#c00000", lw=0.9, ls=ls)
+            ax.text(45, out["references_total"][name] + 0.8, {"LCDM": r"$\Lambda$CDM", "LCDM + common dipole": r"$\Lambda$CDM + 1 ad hoc amplitude",
+                    "LCDM + two dipoles": r"$\Lambda$CDM + 2 ad hoc amplitudes"}[name], color="#c00000", fontsize=8, ha="right", va="bottom")
+        ax.set_xscale("log"); ax.set_xlim(0.1, 45); ax.set_ylim(0, 62)
+        ax.set_xticks(xticks); ax.set_xticklabels(xlabels); ax.set_xlabel(xlabel); ax.set_ylabel(r"$\chi^2$")
+        ax.legend(fontsize=8, loc="center right", bbox_to_anchor=(1.0, 0.62), framealpha=0.9)
     for ext in ("png", "pdf"):
         fig.savefig(FIG / f"hippopede_dipole_chi2_vs_theta{sfx}.{ext}", dpi=220 if ext == "png" else None, bbox_inches="tight", facecolor="white")
 

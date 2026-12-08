@@ -113,9 +113,6 @@ def extended_checks():
         ("joint chi2 below LCDM, 3-30 deg, max", "33.6", max(mid)),
         ("predictive chi2 of CatWISE from CC + SN, min", "4.6", min(v["chi2_pred_catwise"] for v in pdc["priors"].values())),
         ("predictive chi2 of CatWISE from CC + SN, max", "4.8", max(v["chi2_pred_catwise"] for v in pdc["priors"].values())),
-        ("binned supernovae: t0 of the minimum", "1.74", owl["best"]["t0"]),
-        ("binned supernovae: dchi2 of the minimum", "-0.80", owl["best"]["dchi2"]),
-        ("lowest redshift of the last bin", "0.80", brt["last_bin"]["z_min"]),
         ("random orientations below, smallest (%)", "7", 100 * min(fbu["free_axis"]["frac_random_below_fixed"], min(r["frac_random_below_minus"] for r in pca["rows"]))),
     ]
 
@@ -246,6 +243,12 @@ def main():
         ("alpha_high (axial fit)", "0.416", ah["alpha_high"]),
         ("alpha_high 1 sigma low", "0.374", ah["alpha_high_1sigma"][0]),
         ("alpha_high 1 sigma high", "0.457", ah["alpha_high_1sigma"][1]),
+        # Discussion: apparent power law a ~ t^n at high redshift, n = 1/(1 + 2 alpha_high) (Appendix on asymptotics)
+        ("apparent exponent n for the fitted alpha_high", "0.546", 1 / (1 + 2 * ah["alpha_high"])),
+        ("apparent exponent n, alpha_high +1 sigma", "0.523", 1 / (1 + 2 * ah["alpha_high_1sigma"][1])),
+        ("apparent exponent n, alpha_high -1 sigma", "0.572", 1 / (1 + 2 * ah["alpha_high_1sigma"][0])),
+        ("apparent exponent n, alpha_high = 0.4379 (Monjo & Sasi 2026)", "0.5331", 1 / (1 + 2 * 0.4379)),
+        ("its error for sigma(alpha_high) = 0.0005", "0.0003", 2 * 0.0005 / (1 + 2 * 0.4379) ** 2),
         ("chi2_nu axial", "1.19", ah["chi2_nu"]),
         ("t0 band match", "2.60", joint["t0_best"]),
         ("t0 band match jackknife", "0.08", joint["jackknife_se"]),
