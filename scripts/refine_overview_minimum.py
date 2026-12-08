@@ -20,13 +20,14 @@ from scipy.optimize import minimize
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import fit_ball_unbinned as F  # noqa: E402
 import fit_observer_ball as OB  # noqa: E402
 import plot_ball_zoom_unbinned as Z  # noqa: E402
 
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
-DIPOLE_ALPHAS = [round(0.30 + 0.02 * k, 2) for k in range(21)]
+DIPOLE_ALPHAS = [round(P["DIPOLE_ALPHA_GRID"]["start"] + P["DIPOLE_ALPHA_GRID"]["step"] * k, 2) for k in range(P["DIPOLE_ALPHA_GRID"]["n"])]
 
 
 def dipoles(ah, t0, th):

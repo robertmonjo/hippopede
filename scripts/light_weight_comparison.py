@@ -59,19 +59,19 @@ if ARGS is not None and ARGS.weight:
 sys.path.insert(0, str(SCRIPT_DIR))
 import fit_ball_unbinned as F  # noqa: E402
 import fit_observer_ball as OB  # noqa: E402
-import pantheon_offaxis_test as T  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
 import quasar_dipole_fit as Q  # noqa: E402
 from scipy.optimize import minimize  # noqa: E402
+from parameters import P  # noqa: E402
 
-A_GRID = np.round(np.arange(0.17, 0.4301, 0.02), 3)
-T_GRID = np.round(np.geomspace(0.7, 6.0, 16), 4)
-TH_GRID = [0.0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 13.0, 17.0, 21.0,
-           25.0, 30.0, 35.0, 40.0, 45.0]
-THETA_OBS_MAX = 45.0
+A_GRID = np.round(np.arange(P["LIGHT_WEIGHT_ALPHA_GRID"]["start"], P["LIGHT_WEIGHT_ALPHA_GRID"]["stop"], P["LIGHT_WEIGHT_ALPHA_GRID"]["step"]), 3)
+T_GRID = np.round(np.geomspace(P["LIGHT_WEIGHT_T0_GRID"]["start"], P["LIGHT_WEIGHT_T0_GRID"]["stop"], P["LIGHT_WEIGHT_T0_GRID"]["num"]), 4)
+TH_GRID = list(P["LIGHT_WEIGHT_THETA_GRID_DEG"])
+THETA_OBS_MAX = P["LIGHT_WEIGHT_THETA_OBS_MAX_DEG"]
 Z_SLICE = (0.3, 0.6, 1.0, 1.4, 1.8)
-X_RADIO = 0.74
-RADIO_OBS = {"NVSS": (0.0139, 0.0029, 0.0041), "RACS-low": (0.0143, 0.0024, 0.0041), "CatWISE": (0.0151, 0.0016, 0.0073)}
-PZ_RADIO = Q.Z_Q**0.74 * np.exp(-(Q.Z_Q / 0.71) ** 1.06)
+X_RADIO = P["RADIO_SLOPES"]["NVSS"]["x"]
+RADIO_OBS = {k: tuple(v) for k, v in P["RADIO_DIPOLES"].items()}
+PZ_RADIO = Q.Z_Q ** P["NVSS_PZ"][0] * np.exp(-(Q.Z_Q / P["NVSS_PZ"][1]) ** P["NVSS_PZ"][2])
 PZ_RADIO = PZ_RADIO / np.trapezoid(PZ_RADIO, Q.Z_Q)
 _, D_GEO, LB_GEO = Q.excess_vector()
 SIG = Q.SIG_GEO
@@ -192,7 +192,7 @@ def describe(ah, t0, th):
     if th > 0:
         dz = []
         for zc in Z_SLICE:
-            p = np.exp(-0.5 * ((Q.Z_Q - zc) / 0.08) ** 2)
+            p = np.exp(-0.5 * ((Q.Z_Q - zc) / P["LIGHT_WEIGHT_PZ_WIDTH"]) ** 2)
             dz.append(sign * Q.dipole(tab, th, Q.X_SLOPE, p / np.trapezoid(p, Q.Z_Q))[0])
         radio = sign * Q.dipole(tab, th, X_RADIO, PZ_RADIO)[0]
     else:

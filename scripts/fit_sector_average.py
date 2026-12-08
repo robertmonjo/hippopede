@@ -114,7 +114,10 @@ def band_S(al, ah, t0):
     return float(sum(np.sum((np.log(b[k]) - np.log(k * G_SIG["q"])) ** 2) for k in (1, 2)))
 
 
-def fit(case, t0_start=2.6):
+def fit(case, t0_start=None):
+    """t0 starts at the present time of t0_summary.json (t0_summary.py) unless t0_start is given."""
+    if t0_start is None:
+        t0_start = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
     al, ah, t0 = PH.ALPHA_LOW, PH.load_alpha_high(), t0_start
     for _ in range(12):
         if case == "both":
@@ -139,7 +142,7 @@ def fit(case, t0_start=2.6):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--z-nodes", nargs=2, type=float, default=(0.1, 1.2), metavar=("ZMIN", "ZMAX"))
+    ap.add_argument("--z-nodes", nargs=2, type=float, default=(DM.ZN["min"], DM.ZN["max"]), metavar=("ZMIN", "ZMAX"))
     args = ap.parse_args()
     set_nodes(*args.z_nodes)
     sfx = DM.node_suffix(*args.z_nodes)

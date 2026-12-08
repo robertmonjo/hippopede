@@ -1,0 +1,553 @@
+{
+ "V_CMB_KMS": {
+  "value": 369.82,
+  "unit": "km/s",
+  "source": "Planck Collaboration 2020, A&A 641, A1 (Planck 2018 I), solar dipole velocity"
+ },
+ "LB_CMB_DEG": {
+  "value": [
+   264.0,
+   48.3
+  ],
+  "unit": "deg (galactic l, b)",
+  "source": "Planck 2018 I, CMB dipole direction as rounded by Secrest et al. 2021, ApJL 908, L51"
+ },
+ "CATWISE_DIPOLE": {
+  "value": 0.01554,
+  "unit": "dimensionless",
+  "source": "Secrest et al. 2021, ApJL 908, L51: measured number-count dipole of the CatWISE quasars"
+ },
+ "CATWISE_DIPOLE_LB_DEG": {
+  "value": [
+   238.2,
+   28.8
+  ],
+  "unit": "deg (galactic l, b)",
+  "source": "Secrest et al. 2021, ApJL 908, L51: direction of the measured dipole"
+ },
+ "CATWISE_DKIN_SECREST": {
+  "value": 0.007,
+  "unit": "dimensionless",
+  "source": "Secrest et al. 2021, ApJL 908, L51: quoted kinematic expectation"
+ },
+ "CATWISE_SIGNIFICANCE_SIGMA": {
+  "value": 4.9,
+  "unit": "sigma",
+  "source": "Secrest et al. 2021, ApJL 908, L51: rejection of the kinematic interpretation (amplitude and direction jointly); paper, Appendix dipole"
+ },
+ "CATWISE_SPECTRAL_INDEX": {
+  "value": 1.26,
+  "unit": "dimensionless",
+  "source": "Secrest et al. 2021, ApJL 908, L51 (mean spectral index); Dam, Lewis & Brewer 2023, MNRAS 525, 231"
+ },
+ "CATWISE_COUNT_SLOPE": {
+  "value": 1.7,
+  "unit": "dimensionless",
+  "source": "Dam, Lewis & Brewer 2023, MNRAS 525, 231: integral count slope x of the CatWISE quasars"
+ },
+ "RADIO_SLOPES": {
+  "value": {
+   "NVSS": {
+    "x": 0.74,
+    "alpha": 0.75
+   },
+   "RACS-low": {
+    "x": 0.72,
+    "alpha": 0.88
+   }
+  },
+  "unit": "dimensionless",
+  "source": "Wagenveld et al. 2025, A&A 697, A112, Table 1: count slope x and spectral index alpha of the radio samples"
+ },
+ "RADIO_DIPOLES": {
+  "value": {
+   "NVSS": [
+    0.0139,
+    0.0029,
+    0.0041
+   ],
+   "RACS-low": [
+    0.0143,
+    0.0024,
+    0.0041
+   ],
+   "CatWISE": [
+    0.0151,
+    0.0016,
+    0.0073
+   ]
+  },
+  "unit": "dimensionless (D, sigma_D, D_kin)",
+  "source": "Wagenveld et al. 2025, A&A 697, A112, Table 1: measured dipole, its error and the kinematic expectation"
+ },
+ "NVSS_PZ": {
+  "value": [
+   0.74,
+   0.71,
+   1.06
+  ],
+  "unit": "dimensionless (a, z0, b) of p(z) ~ z^a exp[-(z/z0)^b]",
+  "source": "Tiwari & Nusser 2016, JCAP 03, 062: redshift distribution of NVSS sources"
+ },
+ "H0_SH0ES": {
+  "value": 73.04,
+  "unit": "km/s/Mpc",
+  "source": "Riess et al. 2022, ApJL 934, L7: distance scale of the Pantheon+ MU_SH0ES moduli"
+ },
+ "OMEGA_M_PANTHEON": {
+  "value": 0.334,
+  "unit": "dimensionless",
+  "source": "Brout et al. 2022, ApJ 938, 110: flat LCDM fiducial for the binning of Pantheon+ (paper, Sect. Data)"
+ },
+ "ALPHA_LOW": {
+  "value": 0.283,
+  "unit": "dimensionless",
+  "source": "Monjo 2018, PRD 98, 043508: low-redshift projection index of the hyperconical model"
+ },
+ "OMEGA_R": {
+  "value": 9e-05,
+  "unit": "dimensionless",
+  "source": "radiation density of the flat LCDM + radiation reference curve: Omega_r h^2 = 4.18e-5 (photons and three neutrino species, Planck Collaboration 2020, A&A 641, A6) with h = 0.68"
+ },
+ "MIGKAS_H0_VARIATION": {
+  "value": 0.09,
+  "unit": "fraction",
+  "source": "Migkas et al. 2021, A&A 649, A151: variation of H0 across the sky"
+ },
+ "COLIN_QD": {
+  "value": 8.03,
+  "unit": "dimensionless",
+  "source": "Colin et al. 2019, A&A 631, L13: dipole of the deceleration parameter q_d"
+ },
+ "COLIN_Z_SCALE": {
+  "value": 0.026,
+  "unit": "redshift",
+  "source": "Colin et al. 2019, A&A 631, L13: redshift scale S of the q0 dipole"
+ },
+ "Q0_OBSERVED": {
+  "value": [
+   {
+    "q": -0.364,
+    "err": 0.032,
+    "source": "myrzakulov2025q0"
+   },
+   {
+    "q": -0.5,
+    "err": 0.2,
+    "source": "gao2024frb"
+   }
+  ],
+  "unit": "dimensionless",
+  "source": "Myrzakulov et al. 2025 (CC + Pantheon + SH0ES + BAO); Gao et al. 2024 (FRB + SNe cosmography); paper, Sect. Data"
+ },
+ "ZT_OBSERVED": {
+  "value": [
+   {
+    "z": 0.597,
+    "err": 0.214,
+    "source": "myrzakulov2025q0"
+   },
+   {
+    "z": 0.64,
+    "err": 0.16,
+    "source": "hu2025transition"
+   }
+  ],
+  "unit": "redshift",
+  "source": "Myrzakulov et al. 2025; Hu et al. 2025 (H(z) compilation); paper, Sect. Data"
+ },
+ "GAIA_ZP_VEGA": {
+  "value": {
+   "BP": 25.3385,
+   "RP": 24.7479
+  },
+  "unit": "mag",
+  "source": "Riello et al. 2021, A&A 649, A3, Table 3: Gaia DR3 Vega zero points"
+ },
+ "GAIA_ZP_AB": {
+  "value": {
+   "BP": 25.354,
+   "RP": 25.104
+  },
+  "unit": "mag",
+  "source": "Riello et al. 2021, A&A 649, A3, Table 3: Gaia DR3 AB zero points"
+ },
+ "GAIA_PIVOT_NM": {
+  "value": {
+   "BP": 511.0,
+   "RP": 777.0
+  },
+  "unit": "nm",
+  "source": "approximate pivot wavelengths of the Gaia BP and RP passbands (Riello et al. 2021), used only for the colour-based spectral index"
+ },
+ "LOUBSER_CORRELATIONS": {
+  "value": [
+   [
+    0.46,
+    0.67,
+    0.932
+   ],
+   [
+    0.46,
+    0.83,
+    0.83
+   ],
+   [
+    0.67,
+    0.83,
+    0.776
+   ]
+  ],
+  "unit": "dimensionless (z_a, z_b, rho)",
+  "source": "Loubser et al. 2025, MNRAS 544, 3064: correlation coefficients between its three H(z) points"
+ },
+ "QUASAR_Z_GRID": {
+  "value": [
+   0.1,
+   2.1,
+   41
+  ],
+  "unit": "redshift (min, max, nodes)",
+  "source": "paper, Appendix dipole: quasar redshifts 0.1 <= z <= 2.1"
+ },
+ "QUASAR_PZ_SCALE": {
+  "value": 0.4,
+  "unit": "redshift",
+  "source": "paper, Appendix dipole: p(z) ~ z^2 exp(-z/0.4), mean 1.2 before truncation, as the mean redshift of the CatWISE quasars (Secrest et al. 2021)"
+ },
+ "DIPOLE_PSI_NODES": {
+  "value": 37,
+  "unit": "count",
+  "source": "angular quadrature of the dipole integral over 0 <= psi <= pi (numerical resolution)"
+ },
+ "DIPOLE_THETA_OBS_DEG": {
+  "value": [
+   0,
+   0.5,
+   1,
+   2,
+   3,
+   5,
+   7,
+   10,
+   15,
+   20,
+   30,
+   35
+  ],
+  "unit": "deg",
+  "source": "observer sectors of the dipole curves, up to THETA_OBS_MAX_DEG (paper, Sect. 3.5)"
+ },
+ "DIPOLE_T0_VALUES": {
+  "value": [
+   2.5,
+   3.0,
+   4.0,
+   6.0,
+   10.0
+  ],
+  "unit": "dimensionless time",
+  "source": "values of t0 at which the dipole curves are computed, besides the reference t0 (paper, Sect. 3.5)"
+ },
+ "DIPOLE_T0_RANGE": {
+  "value": [
+   2.4,
+   6.0
+  ],
+  "unit": "dimensionless time",
+  "source": "default geometric t0 grid of the dipole runs with a given alpha_high"
+ },
+ "DIPOLE_COUNT_SLOPE_ALTERNATIVES": {
+  "value": [
+   1.5,
+   1.8
+  ],
+  "unit": "dimensionless",
+  "source": "alternative count slopes x reported for sensitivity (paper, Appendix dipole)"
+ },
+ "QUAIA_NSIDE": {
+  "value": 64,
+  "unit": "HEALPix NSIDE",
+  "source": "resolution of the Quaia selection-function map (Storey-Fisher et al. 2024); paper, Appendix dipole"
+ },
+ "QUAIA_GAL_CUT_DEG": {
+  "value": 30.0,
+  "unit": "deg",
+  "source": "Galactic latitude cut |b| > 30 deg of the Quaia dipole fits; paper, Appendix dipole"
+ },
+ "QUAIA_GAL_CUT_STRICT_DEG": {
+  "value": 40.0,
+  "unit": "deg",
+  "source": "stricter cut |b| > 40 deg for the comparison with Mittal, Oayda & Lewis 2024"
+ },
+ "QUAIA_SELECTION_MIN": {
+  "value": 0.3,
+  "unit": "dimensionless",
+  "source": "minimum value of the Quaia selection function for a pixel to enter the fit; paper, Appendix dipole"
+ },
+ "QUAIA_N_MOCK": {
+  "value": 100,
+  "unit": "count",
+  "source": "isotropic Poisson mocks of the Quaia dipole errors"
+ },
+ "QUAIA_Z_SLICES": {
+  "value": [
+   [
+    0.1,
+    0.8
+   ],
+   [
+    0.8,
+    1.3
+   ],
+   [
+    1.3,
+    1.8
+   ],
+   [
+    1.8,
+    2.5
+   ],
+   [
+    2.5,
+    4.0
+   ]
+  ],
+  "unit": "redshift",
+  "source": "photometric-redshift slices of the Quaia dipole; paper, Sect. 3.6 and Appendix dipole"
+ },
+ "QUAIA_G_LIMIT": {
+  "value": 20.0,
+  "unit": "mag",
+  "source": "magnitude limit of the Quaia G<20.0 catalogue (Storey-Fisher et al. 2024)"
+ },
+ "QUAIA_SLOPE_HALF_STEP": {
+  "value": 0.1,
+  "unit": "mag",
+  "source": "half width of the magnitude step used to measure the count slope at the limit (G = 19.9 to 20.1, from the G<20.5 catalogue)"
+ },
+ "QUAIA_COLOUR_EDGE_WIDTH": {
+  "value": 0.2,
+  "unit": "mag",
+  "source": "sources within this width below the limit (19.8 < G < 20.0) give the colour spectral index and the one-sided slope"
+ },
+ "RNG_SEED_QUAIA": {
+  "value": 20260928,
+  "unit": "integer",
+  "source": "random seed of the Quaia mocks"
+ },
+ "ALPHA_HIGH_MONJO_SASI": {
+  "value": {
+   "value": 0.4379,
+   "err": 0.0005
+  },
+  "unit": "dimensionless",
+  "source": "Monjo & Sasi 2026 (monjo2026coasting), fit to BAO, supernovae and light-element abundances"
+ },
+ "SN_Z_MIN": {
+  "value": 0.01,
+  "unit": "redshift",
+  "source": "analysis choice (this work): supernovae below this zHD are excluded (peculiar velocities)"
+ },
+ "SN_Z_MAX": {
+  "value": 2.1,
+  "unit": "redshift",
+  "source": "analysis choice (this work): upper redshift of the supernova tables"
+ },
+ "THETA_OBS_MAX_DEG": {
+  "value": 35.0,
+  "unit": "deg",
+  "source": "analysis choice (this work): largest observer sector explored"
+ },
+ "LIGHT_WEIGHT_THETA_OBS_MAX_DEG": {
+  "value": 45.0,
+  "unit": "deg",
+  "source": "analysis choice (this work): largest observer sector in the light-weight comparison"
+ },
+ "ALPHA_HIGH_BOUNDS": {
+  "value": [
+   0.25,
+   0.55
+  ],
+  "unit": "dimensionless",
+  "source": "analysis choice (this work): search interval of alpha_high in the profile fits"
+ },
+ "DIPOLE_ALPHA_GRID": {
+  "value": {
+   "start": 0.3,
+   "step": 0.02,
+   "n": 21
+  },
+  "unit": "dimensionless",
+  "source": "analysis choice (this work): alpha_high nodes of the dipole tables"
+ },
+ "DIPOLE_T0_SEARCH_RANGE": {
+  "value": [
+   1.4,
+   20.0
+  ],
+  "unit": "t0 in units of the Hubble time",
+  "source": "analysis choice (this work): t0 interval of the dipole chi2 profile"
+ },
+ "QUAIA_SLICE_Z_MAX": {
+  "value": 1.85,
+  "unit": "redshift",
+  "source": "analysis choice (this work): Quaia slices whose upper edge exceeds this are outside the model tables"
+ },
+ "LIGHT_WEIGHT_PZ_WIDTH": {
+  "value": 0.08,
+  "unit": "redshift",
+  "source": "analysis choice (this work): Gaussian width of the redshift kernel of each quasar slice"
+ },
+ "BALL_ALPHA_GRID": {
+  "value": {
+   "start": 0.3,
+   "stop": 0.4301,
+   "step": 0.01
+  },
+  "unit": "dimensionless",
+  "source": "analysis choice (this work): alpha_high grid of the unbinned ball map"
+ },
+ "BALL_T0_GRID": {
+  "value": {
+   "start": 1.5,
+   "stop": 8.0,
+   "num": 22
+  },
+  "unit": "t0 in units of the Hubble time",
+  "source": "analysis choice (this work): geometric t0 grid of the unbinned ball map"
+ },
+ "BALL_THETA_GRID_DEG": {
+  "value": [
+   0.0,
+   0.5,
+   1.0,
+   1.5,
+   2.0,
+   3.0,
+   4.0,
+   6.0,
+   8.0,
+   11.0,
+   15.0,
+   20.0,
+   25.0
+  ],
+  "unit": "deg",
+  "source": "analysis choice (this work): observer sectors of the unbinned ball map"
+ },
+ "BALL_DIPOLE_ALPHAS": {
+  "value": [
+   0.3,
+   0.32,
+   0.34,
+   0.36,
+   0.38,
+   0.4,
+   0.42,
+   0.44
+  ],
+  "unit": "dimensionless",
+  "source": "analysis choice (this work): alpha_high nodes of the dipole tables of the ball map"
+ },
+ "LIGHT_WEIGHT_ALPHA_GRID": {
+  "value": {
+   "start": 0.17,
+   "stop": 0.4301,
+   "step": 0.02
+  },
+  "unit": "dimensionless",
+  "source": "analysis choice (this work): alpha_high grid of the light-weight comparison"
+ },
+ "LIGHT_WEIGHT_T0_GRID": {
+  "value": {
+   "start": 0.7,
+   "stop": 6.0,
+   "num": 16
+  },
+  "unit": "t0 in units of the Hubble time",
+  "source": "analysis choice (this work): geometric t0 grid of the light-weight comparison"
+ },
+ "LIGHT_WEIGHT_THETA_GRID_DEG": {
+  "value": [
+   0.0,
+   0.02,
+   0.05,
+   0.1,
+   0.2,
+   0.3,
+   0.5,
+   0.75,
+   1.0,
+   1.5,
+   2.0,
+   3.0,
+   4.0,
+   6.0,
+   8.0,
+   10.0,
+   13.0,
+   17.0,
+   21.0,
+   25.0,
+   30.0,
+   35.0,
+   40.0,
+   45.0
+  ],
+  "unit": "deg",
+  "source": "analysis choice (this work): observer sectors of the light-weight comparison"
+ },
+ "RNG_SEED_CC_DIRECTION": {
+  "value": 1,
+  "unit": "-",
+  "source": "analysis choice (this work): seed of the random axes of the chronometer direction test"
+ },
+ "RNG_SEED_BALL_AXES": {
+  "value": 7,
+  "unit": "-",
+  "source": "analysis choice (this work): seed of the random axes of the free-axis check"
+ },
+ "RNG_SEED_PANTHEON_AXIS": {
+  "value": 12345,
+  "unit": "-",
+  "source": "analysis choice (this work): seed of the random axes of the supernova axis test"
+ },
+ "N_RANDOM_AXES_CC": {
+  "value": 4000,
+  "unit": "-",
+  "source": "analysis choice (this work): random axes in the chronometer direction test"
+ },
+ "N_RANDOM_AXES_BALL": {
+  "value": 2000,
+  "unit": "-",
+  "source": "analysis choice (this work): random axes in the free-axis check"
+ },
+ "N_RANDOM_AXES_PANTHEON": {
+  "value": 2000,
+  "unit": "-",
+  "source": "analysis choice (this work): random axes in the supernova axis test"
+ },
+ "CATWISE_CURVE_T0_POINTS": {
+  "value": [
+   1.6,
+   1.8,
+   2.2,
+   2.7,
+   3.3,
+   3.9,
+   4.5
+  ],
+  "unit": "t0 in units of the Hubble time",
+  "source": "analysis choice (this work): points of the CatWISE curve of the joint landscape at which the model is evaluated"
+ },
+ "BAND_Z_NODES": {
+  "value": {
+   "min": 0.1,
+   "max": 1.2,
+   "step": 0.1
+  },
+  "unit": "redshift",
+  "source": "analysis choice (this work): nodes z_j at which the sector band of q(z) is matched to the GaPP band (Sect. 2)"
+ }
+}

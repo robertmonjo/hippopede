@@ -25,12 +25,13 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-import pantheon_offaxis_test as T  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
 import quasar_dipole_fit as Q  # noqa: E402
+from parameters import P  # noqa: E402
 
 THETA_OBS = [1, 2, 5, 10, 20, 30, 35]  # up to sector_geometry.THETA_OBS_MAX_DEG
 Z_EVAL = np.array([0.05, 0.1, 0.3, 1.0, 1.2])
-MIGKAS, COLIN_QD = 0.09, 8.03
+MIGKAS, COLIN_QD = P["MIGKAS_H0_VARIATION"], P["COLIN_QD"]
 
 
 def asymmetry(tab, theta_obs, z):

@@ -36,21 +36,20 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 import gapp_reconstruction as GR  # noqa: E402
 import hippopede_model as HM  # noqa: E402
+from parameters import P  # noqa: E402
 
 OUTDIR = ROOT / "figures"
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
 THETAS = [0, 15, 30, 45, 60]
 COLOURS = ["#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"]
-Q0_POINTS = [
-    {"q": -0.364, "err": 0.032, "marker": "D", "color": "#6a3d9a", "label": r"Observed $q_0$ (CC+Pantheon+SH0ES+BAO; Myrzakulov et al. 2025)"},
-    {"q": -0.50, "err": 0.20, "marker": "s", "color": "#1b9e77", "label": r"Observed $q_0$ (FRB+SNe cosmography; Gao et al. 2024)"},
-]
-ZT_POINTS = [
-    {"z": 0.597, "err": 0.214, "marker": "o", "color": "#f16913", "label": r"Observed $z_t$ (CC+Pantheon+SH0ES+BAO; Myrzakulov et al. 2025)"},
-    {"z": 0.64, "err": 0.16, "marker": "^", "color": "#fd8d3c", "label": r"Observed $z_t$ ($H(z)$ compilation; Hu et al. 2025)"},
-]
+Q0_STYLE = [{"marker": "D", "color": "#6a3d9a", "label": r"Observed $q_0$ (CC+Pantheon+SH0ES+BAO; Myrzakulov et al. 2025)"},
+            {"marker": "s", "color": "#1b9e77", "label": r"Observed $q_0$ (FRB+SNe cosmography; Gao et al. 2024)"}]
+ZT_STYLE = [{"marker": "o", "color": "#f16913", "label": r"Observed $z_t$ (CC+Pantheon+SH0ES+BAO; Myrzakulov et al. 2025)"},
+            {"marker": "^", "color": "#fd8d3c", "label": r"Observed $z_t$ ($H(z)$ compilation; Hu et al. 2025)"}]
+Q0_POINTS = [{"q": v["q"], "err": v["err"], **s} for v, s in zip(P["Q0_OBSERVED"], Q0_STYLE)]
+ZT_POINTS = [{"z": v["z"], "err": v["err"], **s} for v, s in zip(P["ZT_OBSERVED"], ZT_STYLE)]
 OM_REF = round(json.loads((ROOT / "json" / "fit_cc_pantheon.json").read_text())["rows"][0]["Omega_m"], 3)
-OR_REF = 9.0e-5
+OR_REF = P["OMEGA_R"]
 
 
 def e_lcdm_rad(z):

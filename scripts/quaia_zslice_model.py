@@ -26,8 +26,9 @@ import numpy as np
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
-import pantheon_offaxis_test as T  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
 import sector_geometry as G  # noqa: E402
 import quasar_dipole_fit as Q  # noqa: E402
 
@@ -41,7 +42,7 @@ def load_slices():
         if not isinstance(s["z_range"], list):
             continue  # full sample
         lo, hi = s["z_range"]
-        if hi > 1.85:
+        if hi > P["QUAIA_SLICE_Z_MAX"]:
             continue  # full sample and slices beyond the tables
         d = s["dip"]
         rows.append({"z": (lo, hi), "x": s["x"], "e": np.array(d["excess_vec"]),
@@ -71,7 +72,7 @@ def options():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from-average-fit", action="store_true")
     ap.add_argument("--alpha-high", type=float, default=None, help="any alpha_high; outputs get the suffix _ah<value>")
-    ap.add_argument("--t0-range", nargs=2, type=float, default=(2.4, 6.0), metavar=("MIN", "MAX"),
+    ap.add_argument("--t0-range", nargs=2, type=float, default=tuple(P["DIPOLE_T0_RANGE"]), metavar=("MIN", "MAX"),
                     help="range of the t0 grid (geometric) with --alpha-high or --from-average-fit")
     ap.add_argument("--t0-n", type=int, default=10, help="number of t0 values in that grid")
     ap.add_argument("--theta-obs", nargs="+", type=float, default=None, help="observer sectors [deg] (default THETA_OBS)")
@@ -102,7 +103,7 @@ def main():
            "chi2_null": chi2_0, "chi2_const": c_const, "amp_const": a_const, "model": {}}
     t_ref = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
     out["reference_t0"] = t_ref
-    for t0 in (t0_list or sorted({t_ref, 2.5, 3.0, 4.0, 6.0, 10.0})):
+    for t0 in (t0_list or sorted({t_ref, *P["DIPOLE_T0_VALUES"]})):
         tab = T.e_table(t0)
         f = np.array([shape(tab, *r["z"], r["x"]) for r in rows])
         c, a, u = fit(e, sig, np.abs(f))

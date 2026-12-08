@@ -34,6 +34,7 @@ import fit_sector_average as F  # noqa: E402
 import likelihood as L  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
 import t0_dispersion_match as DM  # noqa: E402
+from parameters import P  # noqa: E402
 
 FIG = ROOT / "figures"
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
@@ -116,9 +117,9 @@ def best_t0(ah):
 
 
 def fit():
-    ah, t0 = 0.36, 2.6
+    t0 = float(json.loads((JSON / "t0_summary.json").read_text())["figure_t0"])   # start; alpha_high is fitted first
     for _ in range(10):
-        ah = float(minimize_scalar(lambda a: chi2(a, t0), bounds=(0.25, 0.55), method="bounded", options={"xatol": 1e-4}).x)
+        ah = float(minimize_scalar(lambda a: chi2(a, t0), bounds=tuple(P["ALPHA_HIGH_BOUNDS"]), method="bounded", options={"xatol": 1e-4}).x)
         t_new = best_t0(ah)
         print(f"  alpha_high={ah:.4f}  t0={t_new:.3f}  chi2={chi2(ah, t_new):.2f}  M={mismatch(ah, t_new)[0]:.2f}", flush=True)
         if abs(t_new - t0) < 1e-3:
@@ -128,13 +129,17 @@ def fit():
     return ah, t0
 
 
+BLUE, BLUE_1S, BLUE_2S = "#08519c", "#6baed6", "#c6dbef"   # model median and 1, 2 sigma bands
+GREY_1S, GREY_2S = "#bdbdbd", "#e0e0e0"                 # GaPP bands
+RED = "#d62728"                                         # flat LCDM
+
+
 def plot(ah, t0, chi_lcdm, out_name="hippopede_lightcone_ball_bands", title=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    import plot_observer_sky as P
     E, Q, w, _, _ = model(ah, t0)
     e0 = (w[:, 0] * E[:, 0]).sum()
     bands = {"q": quantile_bands(Q, w), "E": quantile_bands(E / e0, w)}
@@ -144,8 +149,9 @@ def plot(ah, t0, chi_lcdm, out_name="hippopede_lightcone_ball_bands", title=None
           "E": (np.interp(ZW, g["z"], g["e"]), np.interp(ZW, g["z"], g["e_sigma"]))}
     zz = 1.0 + ZW
     om = round(lc["Omega_m"], 3)
-    e2 = 9e-5 * zz**4 + om * zz**3 + 1 - om - 9e-5
-    std = {"E": np.sqrt(e2), "q": (9e-5 * zz**4 + 0.5 * om * zz**3 - (1 - om - 9e-5)) / e2}
+    o_r = P["OMEGA_R"]
+    e2 = o_r * zz**4 + om * zz**3 + 1 - om - o_r
+    std = {"E": np.sqrt(e2), "q": (o_r * zz**4 + 0.5 * om * zz**3 - (1 - om - o_r)) / e2}
     plt.rcParams.update({"font.size": 11, "axes.labelsize": 12, "legend.fontsize": 10,
                          "mathtext.fontset": "dejavuserif", "font.family": "DejaVu Serif"})
     fig, axs = plt.subplots(2, 2, figsize=(13.0, 8.2), dpi=180, sharex=True,
@@ -153,22 +159,22 @@ def plot(ah, t0, chi_lcdm, out_name="hippopede_lightcone_ball_bands", title=None
     for col, name in enumerate(("q", "E")):
         ax, axr = axs[0, col], axs[1, col]
         med_g, sig_g = gm[name]
-        for k, c in ((2, P.GREY_2S), (1, P.GREY_1S)):
+        for k, c in ((2, GREY_2S), (1, GREY_1S)):
             ax.fill_between(ZW, med_g - k * sig_g, med_g + k * sig_g, color=c, alpha=0.55, lw=0, zorder=1)
             for sgn in (-1, 1):
                 ax.plot(ZW, med_g + sgn * k * sig_g, color="#636363", lw=0.8, zorder=1.5)
         ax.plot(ZW, med_g, color="#737373", lw=2.4, zorder=2)
         m = bands[name]
-        ax.fill_between(ZW, *m[2], color=P.BLUE_2S, alpha=0.45, lw=0, zorder=3)
-        ax.fill_between(ZW, *m[1], color=P.BLUE_1S, alpha=0.45, lw=0, zorder=4)
+        ax.fill_between(ZW, *m[2], color=BLUE_2S, alpha=0.45, lw=0, zorder=3)
+        ax.fill_between(ZW, *m[1], color=BLUE_1S, alpha=0.45, lw=0, zorder=4)
         for k in (1, 2):
             for edge in m[k]:
-                ax.plot(ZW, edge, color=P.BLUE, lw=0.9, ls="-" if k == 1 else ":", zorder=4.5)
-        ax.plot(ZW, m["median"], color=P.BLUE, lw=2.0, zorder=5)
-        ax.plot(ZW, std[name], color=P.RED, lw=2.4, ls=(0, (6, 3)), zorder=6)
+                ax.plot(ZW, edge, color=BLUE, lw=0.9, ls="-" if k == 1 else ":", zorder=4.5)
+        ax.plot(ZW, m["median"], color=BLUE, lw=2.0, zorder=5)
+        ax.plot(ZW, std[name], color=RED, lw=2.4, ls=(0, (6, 3)), zorder=6)
         ax.set_ylabel(r"Deceleration parameter $q(z)$" if name == "q" else r"$E(z)=H(z)/H_0$")
         ax.set_xlim(0, 2); ax.set_ylim((-2.0, 1.2) if name == "q" else (0.8, 3.4)); ax.grid(alpha=0.25, lw=0.5)
-        for k, c in ((1, P.BLUE), (2, P.BLUE_1S)):
+        for k, c in ((1, BLUE), (2, BLUE_1S)):
             axr.plot(ZW, 0.5 * (m[k][1] - m[k][0]) / (k * sig_g), color=c, lw=2.0)
         axr.axhline(1.0, color="k", lw=0.8); axr.axvspan(*M_RANGE, color="#fff3cd", zorder=0)
         axr.set_ylim(0, 2.5); axr.set_xlabel(r"Redshift $z$"); axr.set_ylabel(r"$h_k^{\rm model}/(k\,\sigma_{\rm GaPP})$")
@@ -177,11 +183,11 @@ def plot(ah, t0, chi_lcdm, out_name="hippopede_lightcone_ball_bands", title=None
     head = title or r"Observer on the axis, sectors $\vartheta\leq\hat r(z)/2$ weighted by volume"
     fig.suptitle(head + rf": $t_0={t0:.2f}$, $\alpha_{{\rm high}}={ah:.3f}$, $\Delta\chi^2={c - chi_lcdm:+.2f}$ vs $\Lambda$CDM, "
                  rf"$\mathcal{{M}}={M:.2f}$", y=0.95, fontsize=12)
-    handles = [Patch(facecolor=P.BLUE_1S, alpha=0.45, edgecolor=P.BLUE), Patch(facecolor=P.BLUE_2S, alpha=0.45, edgecolor=P.BLUE),
-               Line2D([0], [0], color=P.BLUE, lw=2), Line2D([0], [0], color=P.RED, lw=2.4, ls=(0, (6, 3))),
-               Patch(facecolor=P.GREY_1S, alpha=0.55, edgecolor="#636363"), Patch(facecolor=P.GREY_2S, alpha=0.55, edgecolor="#636363"),
-               Line2D([0], [0], color="#737373", lw=2.4), Line2D([0], [0], color=P.BLUE, lw=2),
-               Line2D([0], [0], color=P.BLUE_1S, lw=2), Patch(color="#fff3cd")]
+    handles = [Patch(facecolor=BLUE_1S, alpha=0.45, edgecolor=BLUE), Patch(facecolor=BLUE_2S, alpha=0.45, edgecolor=BLUE),
+               Line2D([0], [0], color=BLUE, lw=2), Line2D([0], [0], color=RED, lw=2.4, ls=(0, (6, 3))),
+               Patch(facecolor=GREY_1S, alpha=0.55, edgecolor="#636363"), Patch(facecolor=GREY_2S, alpha=0.55, edgecolor="#636363"),
+               Line2D([0], [0], color="#737373", lw=2.4), Line2D([0], [0], color=BLUE, lw=2),
+               Line2D([0], [0], color=BLUE_1S, lw=2), Patch(color="#fff3cd")]
     names = [r"Sectors in the ball, $1\sigma$", r"Sectors in the ball, $2\sigma$", "Weighted median",
              rf"Flat $\Lambda$CDM + radiation ($\Omega_m={om:.3f}$)", r"GaPP $1\sigma$ (38 CC)", r"GaPP $2\sigma$ (38 CC)",
              "GaPP median", r"Width ratio, $1\sigma$", r"Width ratio, $2\sigma$", r"Range of $\mathcal{M}$"]

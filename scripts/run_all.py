@@ -50,7 +50,7 @@ STEPS = [
     ["scripts/plot_hippopede_qz_double_panel_with_gapp.py", "--from-average-fit", "--suffix", "_sector_average_alpha"],
     ["scripts/plot_band_comparison.py", "--from-average-fit", "--suffix", "_sector_average_alpha"],
     # directional analyses
-    ["scripts/pantheon_offaxis_test.py"],
+    ["scripts/pantheon_offaxis_direction.py"],
     ["scripts/quasar_dipole_fit.py"],
     ["scripts/directional_anomalies.py"],
     ["scripts/quaia_zslice_model.py"],
@@ -71,19 +71,16 @@ OVERVIEW_MAP = ["scripts/plot_ball_zoom_unbinned.py", "--t0-range", "1.4", "20",
                 "--dipole-alphas", *OVERVIEW_DIPOLE_ALPHAS, "--dipole-suffix", "_wide", "--tag", "_overview"]
 EXTENDED = [
     ["scripts/cc_intrinsic_scatter.py"],
-    ["scripts/cc_direction_test.py"],
     ["scripts/t0_dispersion_match.py", "--z-nodes", "0.5", "1.9"],
     ["scripts/fit_sector_average.py", "--z-nodes", "0.5", "1.9"],
     *[["scripts/quasar_dipole_fit.py", "--alpha-high", a, "--t0-range", "1", "10", "--t0-n", "30"] for a in DIPOLE_ALPHAS],
     *[["scripts/quaia_zslice_model.py", "--alpha-high", a, "--t0-range", "1", "10", "--t0-n", "30"] for a in DIPOLE_ALPHAS],
-    ["scripts/pantheon_catwise_axis.py"],
     ["scripts/plot_observer_ball_landscape.py", "--t0-range", "1", "10", "--nt", "80", "--theta-max", "45", "--theta-step", "0.25",
      "--alpha-range", "0.27", "0.47", "--tag", "joint_wide", "--dipole-alphas", *DIPOLE_ALPHAS,
      "--plot-t0-min", "1.4", "--plot-theta-max", "30"],
-    ["scripts/compare_ball_curves.py"],
+    ["scripts/pantheon_catwise_axis.py"],   # points on the CatWISE curve of the landscape above
+    ["scripts/cc_direction_dependence.py"],
     ["scripts/fit_ball_unbinned.py"],
-    ["scripts/fit_lines_unbinned.py"],
-    ["scripts/binning_resolution_test.py"],
     # overview of the (t0, theta_obs) plane with the whole lobe tabulated (sectors up to 90 deg, limited only
     # by their reach): dipole runs up to alpha_high 0.70, t0 20 and theta_obs 45 deg, then the map
     *[(["scripts/quasar_dipole_fit.py", "--alpha-high", a, "--t0-range", "1", "20", "--t0-n", "40",
@@ -95,31 +92,13 @@ EXTENDED = [
     # finer map near the minima (sectors up to 70 deg, which these minima do not reach)
     ["scripts/plot_ball_zoom_unbinned.py", "--t0-range", "1.4", "4.0", "--nt", "60", "--theta-max", "20", "--theta-step", "0.05",
      "--tag", "_wide", "--best-all-json", "refine_overview_minimum.json"],
-    # figure of the paper (Fig. ball): the overview redrawn up to t0 = 10, minima from the two previous steps
+    # figure of the paper (Fig. ball): the overview redrawn up to t0 = 10, minima from the two runs above
     (OVERVIEW_MAP + ["--reuse", "--best-all-json", "refine_overview_minimum.json", "--markers-json", "ball_zoom_unbinned_wide.json",
                      "--no-title", "--plot-t0-max", "10", "--no-quaia"], WHOLE_LOBE),
     ["scripts/compare_dipole_models.py"],
     (["scripts/predict_dipole_from_ccsn.py"], WHOLE_LOBE),
     (["scripts/dipole_chi2_vs_theta.py", "--continuous"], WHOLE_LOBE),
     (["scripts/dipole_chi2_vs_theta.py", "--continuous", "--no-quaia"], WHOLE_LOBE),   # Fig. dipole_theta
-    (["scripts/quaia_shape_diagnostics.py"], WHOLE_LOBE),
-    # CatWISE in magnitude and colour subsamples: kinematic (x, alpha) against geometric (x) dependence of the dipole
-    ["dipole_zslices/download_catwise.py", "--sdss"],
-    ["dipole_zslices/measure_catwise_cuts.py"],
-    ["dipole_zslices/measure_catwise_cuts.py", "--bcut", "40"],
-    (["scripts/catwise_kinematic_vs_geometric.py"], WHOLE_LOBE),
-    (["scripts/catwise_kinematic_vs_geometric.py", "--in-suffix", "_b40"], WHOLE_LOBE),
-    ["scripts/dipole_literature_compilation.py"],
-    # redshift distribution of every CatWISE subsample (cross-match with Quaia and SDSS DR16Q), jackknife covariance,
-    # model comparison with the per-subsample p(z), and direction tests of the colour bins
-    ["dipole_zslices/catwise_redshifts.py"],
-    ["dipole_zslices/measure_catwise_cuts.py", "--jackknife", "4"],
-    ["dipole_zslices/measure_catwise_cuts.py", "--jackknife", "4", "--bcut", "40"],
-    (["scripts/catwise_kinematic_vs_geometric.py", "--pz-json", "json/catwise_bins_pz.json", "--pz-catalogue", "sdss", "--cov", "jk"], WHOLE_LOBE),
-    (["scripts/catwise_kinematic_vs_geometric.py", "--pz-json", "json/catwise_bins_pz.json", "--pz-catalogue", "sdss", "--cov", "jk",
-      "--in-suffix", "_b40"], WHOLE_LOBE),
-    ["dipole_zslices/catwise_direction_tests.py"],
-    ["dipole_zslices/catwise_redshifts.py", "--plot"],
     # equal weights against the light weights of the sectors (Table light_weight)
     *[(["scripts/light_weight_comparison.py", "--weight", w], WHOLE_LOBE) for w in ("equal", "linear", "sqrt")],
     ["scripts/light_weight_comparison.py", "--table"],

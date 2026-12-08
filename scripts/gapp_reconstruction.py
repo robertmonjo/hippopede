@@ -5,23 +5,17 @@ with trained hyperparameters.  The joint GP of the distance proxy d(z) = H0 D_C 
 and of its derivative d'(z) = H0 / H(z) (chronometers) gives E = 1/d' and
 q = -1 - (1+z) d''/d', with first-order error propagation.
 
-Options (the defaults reproduce the reconstruction of the manuscript):
-  --cc   compilation  all independent points of data/cc_compilation/cc_compilation.csv
-                      (use_default = 1; 38 points, data/cc_compilation/sources.md)
-         curated      the 18 cosmic-chronometer rows of data/hz_background/hz_curated_chronometers.csv
-  --sn   gls          data/gapp/pantheon_plus_binned_50_gls.csv (bin_pantheon_plus.py)
-         curated      data/gapp/pantheon_plus_binned_50.csv
-  --h0   cc           H0 at z = 0 of a GP of the chronometer H(z) data alone
-         shoes        73.2 km/s/Mpc (Riess et al. 2024)
+Inputs: the independent chronometers of data/cc_compilation/cc_compilation.csv (use_default = 1; 38 points,
+data/cc_compilation/sources.md), the binned supernovae data/gapp/pantheon_plus_binned_50_gls.csv
+(bin_pantheon_plus.py), and H0 at z = 0 from a GP of the chronometer H(z) data alone.
 Chronometer errors are symmetrised as the mean of the upper and lower values; the chronometers
 enter as d'(z_i) = H0 / H_i with errors H0 sigma_i / H_i^2.
-Writes json/gapp_reconstruction_<cc>_<sn>_<h0>.json.
+Writes json/gapp_reconstruction_compilation_gls_cc.json.
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import sys
 from pathlib import Path
@@ -40,24 +34,13 @@ import gp  # noqa: E402
 
 import data_loaders as DL  # noqa: E402
 
-CURATED_CC = ROOT / "data" / "hz_background" / "hz_curated_chronometers.csv"
-SN_FILES = {"gls": ROOT / "data" / "gapp" / "pantheon_plus_binned_50_gls.csv",
-            "curated": ROOT / "data" / "gapp" / "pantheon_plus_binned_50.csv"}
-H0_SHOES = 73.2  # km/s/Mpc
+SN_FILES = {"gls": ROOT / "data" / "gapp" / "pantheon_plus_binned_50_gls.csv"}
 
 
 def load_cc_points(which):
-    """z, H, upper and lower errors of the chosen chronometer set, ordered by z."""
-    if which == "compilation":
-        z, h, _, sp, sm, _ = DL.load_cc()
-        return z, h, sp, sm
-    rows = [r for r in csv.DictReader(open(CURATED_CC, encoding="utf-8")) if r["source_kind"] == "cosmic_chronometer"]
-    z = np.array([float(r["z"]) for r in rows])
-    h = np.array([float(r["h_km_s_mpc"]) for r in rows])
-    sp = np.array([float(r["sigma_plus"]) for r in rows])
-    sm = np.array([float(r["sigma_minus"]) for r in rows])
-    o = np.argsort(z)
-    return z[o], h[o], sp[o], sm[o]
+    """z, H, upper and lower errors of the chronometers, ordered by z."""
+    z, h, _, sp, sm, _ = DL.load_cc()
+    return z, h, sp, sm
 
 
 def load_cc(which):
@@ -81,7 +64,7 @@ def h0_from_cc(z, h, s):
 def reconstruct(cc="compilation", sn="gls", h0="cc", zmin=-0.5, zmax=2.36, nstar=320):
     cz, ch, cs = load_cc(cc)
     zs, ds, ss = load_sn(sn)
-    h0_val, h0_err = h0_from_cc(cz, ch, cs) if h0 == "cc" else (H0_SHOES, None)
+    h0_val, h0_err = h0_from_cc(cz, ch, cs)
     g = dgp.DGaussianProcess(zs, ds, ss, covfunction=covariance.SquaredExponential,
                              dX=cz, dY=h0_val / ch, dSigma=h0_val * cs / ch**2, cXstar=(zmin, zmax, nstar))
     rec, theta = g.gp(thetatrain="True")
@@ -106,9 +89,9 @@ def output_path(cc, sn, h0):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--cc", choices=("compilation", "curated"), default="compilation")
-    p.add_argument("--sn", choices=("gls", "curated"), default="gls")
-    p.add_argument("--h0", choices=("cc", "shoes"), default="cc")
+    p.add_argument("--cc", choices=("compilation",), default="compilation")
+    p.add_argument("--sn", choices=("gls",), default="gls")
+    p.add_argument("--h0", choices=("cc",), default="cc")
     a = p.parse_args()
     g = reconstruct(a.cc, a.sn, a.h0)
     out = {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in g.items()}

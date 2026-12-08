@@ -14,7 +14,7 @@ excluded, m_b_corr with the full STAT+SYS covariance (download_pantheon_plus.py)
 analytically.  For each t0 the axis observer is compared with observers at theta_obs up to
 THETA_OBS_MAX_DEG = 35 deg and 192 axis directions; sector tables cover 0 <= theta <= THETA_MAX_DEG = 70 deg
 (sector_geometry.py).  Also writes the volume-weighted spread of mu across sectors at the
-reference t0 (json/t0_summary.json).  Writes json/pantheon_offaxis_test.json.
+reference t0 (json/t0_summary.json).  Writes json/pantheon_offaxis_direction.json.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ import numpy as np
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import hippopede_model as HM  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
@@ -41,7 +42,7 @@ def set_alpha_high(ah):
     """Use alpha_high = ah in e_table and rhat(z) of every Sky built afterwards."""
     global AH
     AH = ah
-Z_MIN, Z_MAX = 0.01, 2.1
+Z_MIN, Z_MAX = P["SN_Z_MIN"], P["SN_Z_MAX"]
 Z_TAB = np.linspace(0.0, 2.15, 431)
 TH_TAB = np.arange(0.0, G.THETA_MAX_DEG + 0.01, 1.0)
 N_PATH = 120
@@ -170,7 +171,7 @@ def main():
           f"(weight coverage {np.round(cover, 2).tolist()})")
     poles = fibonacci_sphere(192)
     rows = []
-    for t0 in sorted({t_ref, 2.5, 3.0, 4.0, 6.0, 10.0}):
+    for t0 in sorted({t_ref, *P["DIPOLE_T0_VALUES"]}):
         tab = e_table(t0)
         c_ax = sky.chi2(tab, 0.0, poles[0])
         best = (c_ax, 0.0, None)
@@ -190,7 +191,7 @@ def main():
     out = {"N": int(len(z)), "lcdm": {"Omega_m": om_best, "chi2": c_lcdm}, "rms_residuals": rms,
            "mu_spread": {"t0": t_ref, "z": z_nodes.tolist(), "spread_mag": sp.tolist(), "coverage": cover.tolist()},
            "grid": rows}
-    (ROOT / "json" / "pantheon_offaxis_test.json").write_text(json.dumps(out, indent=1))
+    (ROOT / "json" / "pantheon_offaxis_direction.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article."
+title: "Hippopede universe to model sector-dependent acceleration: reproduction scripts"
+license: MIT
+repository-code: "https://github.com/robertmonjo/hippopede"
+authors:
+  - family-names: Monjo
+    given-names: Robert
+    affiliation: "Department of Quantitative Methods, CUNEF Universidad, Madrid, Spain"
+  - family-names: Romero
+    given-names: Manel
+    affiliation: "Area of Chemistry, University of Barcelona, Barcelona, Spain"
+  - family-names: Sasi
+    given-names: Ardra E.
+    affiliation: "School of Pure and Applied Physics, Mahatma Gandhi University, Kottayam, India"
+preferred-citation:
+  type: article
+  title: "Hippopede universe to model sector-dependent acceleration"
+  authors:
+    - family-names: Monjo
+      given-names: Robert
+    - family-names: Romero
+      given-names: Manel
+    - family-names: Sasi
+      given-names: Ardra E.
+  journal: "The European Physical Journal C"
+  status: preprint
+  notes: "in preparation"

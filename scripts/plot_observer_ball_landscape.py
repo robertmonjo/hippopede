@@ -27,7 +27,7 @@ The chi2 and M use fit_observer_ball.chi2_at and mismatch_at (weights only at th
 Balls that need sectors beyond the cut of the analysis (70 deg) are not evaluated (white).
 
 Default grids: t0 in [1.5, 3.6], theta_obs in [0, 10] deg.  The wide version is
-    python scripts/plot_observer_ball_landscape.py --t0-range 1 10 --nt 80 --theta-max 45 --theta-step 0.25 \
+    python scripts/plot_observer_ball_landscape.py --t0-range 1 10 --nt 80 --theta-max 45 --theta-step=0.25 \
         --alpha-range 0.27 0.47 --tag joint_wide --dipole-alphas 0.30 0.32 0.34 0.36 0.38 0.40 0.42 0.44
 Writes json/fit_observer_ball_landscape_<tag>.json and
 figures/hippopede_observer_ball_landscape_<tag>.(png|pdf) (tag "joint" by default).
@@ -51,6 +51,7 @@ from scipy.optimize import minimize_scalar  # noqa: E402
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import fit_observer_ball as OB  # noqa: E402
 
@@ -331,7 +332,7 @@ def main():
     ap.add_argument("--alpha-range", nargs=2, type=float, default=(0.29, 0.41))
     ap.add_argument("--alpha-step", type=float, default=0.01)
     ap.add_argument("--tag", default="joint")
-    ap.add_argument("--dipole-alphas", nargs="+", type=float, default=[0.338])
+    ap.add_argument("--dipole-alphas", nargs="+", type=float, default=list(P["BALL_DIPOLE_ALPHAS"]))
     ap.add_argument("--reuse-grid", action="store_true")
     ap.add_argument("--plot-t0-min", type=float, default=None, help="left edge of the plot (the grid is not changed)")
     ap.add_argument("--plot-theta-max", type=float, default=None, help="top edge of the plot (the grid is not changed)")

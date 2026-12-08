@@ -24,14 +24,16 @@ from pathlib import Path
 
 import numpy as np
 
+from parameters import P
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "data" / "pantheon_plus"
 OUT = ROOT / "data" / "gapp"
 C_KM_S = 299792.458
-H0_SH0ES = 73.04
-OM_FID = 0.334
+H0_SH0ES = P["H0_SH0ES"]
+OM_FID = P["OMEGA_M_PANTHEON"]
 N_BINS = 50
-Z_MIN = 0.01
+Z_MIN = P["SN_Z_MIN"]
 
 
 def dc_lcdm(z, om=OM_FID):

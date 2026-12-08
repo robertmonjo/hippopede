@@ -4,7 +4,7 @@ compared with the light-cone average of the hippopede.
 The dipole data enter as in the joint fit of Sect. 3.6 (plot_ball_zoom_unbinned.py, fit_ball_unbinned.py): the
 CatWISE excess amplitude, chi2 = ((A - D_geo)/sigma)^2, and the excess amplitudes of the three Quaia slices,
 chi2 = sum_i ((A_i - a_i)/s_i)^2; directions are not compared, so every model has a free dipole direction.
-Models (the chronometers and supernovae, 38 CC + 1579 unbinned SN, from fit_ball_unbinned.json):
+Models (the chronometers and the unbinned supernovae, from fit_ball_unbinned.json):
   LCDM, hyperconical      no dipole beyond the kinematic one (A = 0);
   LCDM + common dipole    one amplitude for CatWISE and the three Quaia slices;
   LCDM + two dipoles      one amplitude for CatWISE and one, redshift-independent, for Quaia;
@@ -13,18 +13,24 @@ Parameters counted beyond the nuisance ones (H0, M): Omega_m or alpha_high, the 
 theta_obs for the ball (k).  Every model with a dipole also has a direction on the sky (2 parameters): the
 phenomenological dipoles need it although only amplitudes are compared, and the ball uses it as its axis (fixed by
 the CatWISE excess); k_axis adds it to every model with a dipole, which leaves their differences unchanged.
-AIC = chi2 + 2k and BIC = chi2 + k ln N with N = 38 + 1579 + 1 + 3 data, both relative to LCDM.
+AIC = chi2 + 2k and BIC = chi2 + k ln N with N the number of chronometers, unbinned supernovae, CatWISE and Quaia slices, both relative to LCDM.
 Writes json/compare_dipole_models.json.
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+import data_loaders as DL  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
+
+ROOT = SCRIPT_DIR.parent
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
 
 
@@ -58,7 +64,7 @@ def main():
          {"alpha_high": ball["alpha_high"], "t0": ball["t0"], "theta_obs": ball["theta_obs"]}),
     ]
     ref = rows[0][1] + rows[0][2] + rows[0][3]
-    n_data = 38 + 1579 + 1 + len(a)
+    n_data = len(DL.load_cc()[0]) + len(T.load()[0]) + 1 + len(a)   # chronometers, unbinned supernovae, CatWISE, Quaia slices
     out = []
     print(f"{'model':22s} {'CC+SN':>7s} {'CatWISE':>8s} {'Quaia':>7s} {'total':>7s} {'dchi2':>7s} {'k':>2s} {'dAIC':>7s} {'dBIC':>7s}"
           f" {'k_axis':>6s} {'dAIC':>7s} {'dBIC':>7s}")

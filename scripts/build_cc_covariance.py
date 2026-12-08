@@ -29,11 +29,12 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 import data_loaders as DL  # noqa: E402
+from parameters import P  # noqa: E402
 
 MM20 = ROOT / "data" / "cc_compilation" / "data_MM20.dat"
 MM20_URL = "https://gitlab.com/mmoresco/CCcovariance/-/raw/master/data/data_MM20.dat"
 MORESCO_KEYS = {"Moresco2012", "Moresco2015", "Moresco2016"}
-LOUBSER_RHO = {(0.46, 0.67): 0.932, (0.46, 0.83): 0.830, (0.67, 0.83): 0.776}
+LOUBSER_RHO = {(za, zb): rho for za, zb, rho in P["LOUBSER_CORRELATIONS"]}
 
 
 def main():

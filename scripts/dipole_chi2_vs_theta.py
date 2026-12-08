@@ -39,6 +39,7 @@ from scipy.optimize import minimize  # noqa: E402
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import fit_ball_unbinned as F  # noqa: E402
 import fit_observer_ball as OB  # noqa: E402
@@ -46,9 +47,9 @@ import plot_ball_zoom_unbinned as Z  # noqa: E402
 
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
 FIG = ROOT / "figures"
-DIPOLE_ALPHAS = [round(0.30 + 0.02 * k, 2) for k in range(21)]
+DIPOLE_ALPHAS = [round(P["DIPOLE_ALPHA_GRID"]["start"] + P["DIPOLE_ALPHA_GRID"]["step"] * k, 2) for k in range(P["DIPOLE_ALPHA_GRID"]["n"])]
 THETA_CONTINUOUS = [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 25, 30, 35, 40, 45]
-T0_RANGE = (1.4, 20.0)
+T0_RANGE = tuple(P["DIPOLE_T0_SEARCH_RANGE"])
 USE_QUAIA = True
 
 

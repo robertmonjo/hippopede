@@ -30,11 +30,12 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 import quasar_dipole_fit as Q  # noqa: E402
+from parameters import P  # noqa: E402
 
 C_KMS = 299792.458
-RADIO = {"NVSS": {"x": 0.74, "alpha": 0.75}, "RACS-low": {"x": 0.72, "alpha": 0.88}}
+RADIO = P["RADIO_SLOPES"]
 # Wagenveld et al. 2025, Table 1: measured dipole, its error and the kinematic expectation for the CMB velocity
-RADIO_OBS = {"NVSS": (0.0139, 0.0029, 0.0041), "RACS-low": (0.0143, 0.0024, 0.0041), "CatWISE": (0.0151, 0.0016, 0.0073)}
+RADIO_OBS = {k: tuple(v) for k, v in P["RADIO_DIPOLES"].items()}
 
 
 def unit_gal(l, b):

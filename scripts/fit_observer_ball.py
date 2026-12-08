@@ -12,12 +12,11 @@ independent projected history of its sector, in the observer's units (H_c,theta(
 for the band, compared with GaPP through M (t0_dispersion_match.py).
 
 Usage:
-    python scripts/fit_observer_ball.py --scan                (t0, theta_obs) grid at alpha_high = 0.36
     python scripts/fit_observer_ball.py --best T0 THETA_OBS   refit alpha_high there and plot
     python scripts/fit_observer_ball.py --profile             chi2 profile in theta_obs
     python scripts/fit_observer_ball.py --plot-joint          bands at the joint minimum of
                                                               plot_observer_ball_landscape.py and at theta_obs = 1 deg
-Writes json/fit_observer_ball_scan.json, json/fit_observer_ball_best.json and
+Writes json/fit_observer_ball_best.json and
 figures/hippopede_observer_ball_bands.(png|pdf).
 """
 
@@ -34,6 +33,7 @@ from scipy.optimize import minimize_scalar
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import fit_lightcone_ball as B  # noqa: E402
 import fit_sector_average as F  # noqa: E402
@@ -299,19 +299,6 @@ def mismatch_at(ah, t0, theta_obs):
         return float(sum(np.sum((np.log(h[k]) - np.log(k * M_SIG)) ** 2) for k in (1, 2)))
 
 
-def scan():
-    lc = json.loads((JSON / "fit_cc_pantheon.json").read_text())["rows"][0]["chi2"]
-    out = {"alpha_high": 0.36, "grid": []}
-    for th in (0.0, 5.0, 10.0, 15.0, 20.0, 25.0):
-        for t0 in (1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.2):
-            c = chi2(0.36, t0, th)
-            M, r = mismatch(0.36, t0, th)
-            out["grid"].append({"theta_obs": th, "t0": t0, "dchi2": c - lc, "M": M, "h1_over_sigma": r})
-            rr = np.round(np.array(r)[[2, 5, 8, 11]], 2).tolist() if r else None
-            print(f"theta_obs={th:4.1f} t0={t0:3.1f}  dchi2={c - lc:+7.2f}  M={M:8.2f}  h1/sigma(z=0.3,0.6,0.9,1.2)={rr}", flush=True)
-    (JSON / "fit_observer_ball_scan.json").write_text(json.dumps(out, indent=1))
-
-
 def profile(thetas, name):
     """chi2 minimised over alpha_high and t0 for each theta_obs (profile likelihood of theta_obs)."""
     lc = json.loads((JSON / "fit_cc_pantheon.json").read_text())["rows"][0]["chi2"]
@@ -320,7 +307,7 @@ def profile(thetas, name):
     for th in thetas:
         best_row = None
         for t0 in t_grid:
-            r = minimize_scalar(lambda a: chi2(a, t0, th), bounds=(0.25, 0.55), method="bounded", options={"xatol": 1e-4})
+            r = minimize_scalar(lambda a: chi2(a, t0, th), bounds=tuple(P["ALPHA_HIGH_BOUNDS"]), method="bounded", options={"xatol": 1e-4})
             if np.isfinite(r.fun) and (best_row is None or r.fun < best_row[2]):
                 best_row = (float(t0), float(r.x), float(r.fun))
         if best_row is None:
@@ -336,7 +323,7 @@ def profile(thetas, name):
 
 def best(t0, theta_obs):
     lc = json.loads((JSON / "fit_cc_pantheon.json").read_text())["rows"][0]["chi2"]
-    ah = float(minimize_scalar(lambda a: chi2(a, t0, theta_obs), bounds=(0.25, 0.55), method="bounded", options={"xatol": 1e-4}).x)
+    ah = float(minimize_scalar(lambda a: chi2(a, t0, theta_obs), bounds=tuple(P["ALPHA_HIGH_BOUNDS"]), method="bounded", options={"xatol": 1e-4}).x)
     c = chi2(ah, t0, theta_obs)
     M, r = mismatch(ah, t0, theta_obs)
     out = {"t0": t0, "theta_obs": theta_obs, "alpha_high": ah, "dchi2": c - lc, "M": M, "h1_over_sigma": r}
@@ -404,7 +391,6 @@ def plot_joint(theta_other):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--scan", action="store_true")
     ap.add_argument("--best", nargs=2, type=float, metavar=("T0", "THETA_OBS"))
     ap.add_argument("--profile", nargs="*", type=float, metavar="THETA_OBS",
                     help="chi2 profile at these theta_obs (alpha_high and t0 minimised)")
@@ -419,8 +405,6 @@ if __name__ == "__main__":
     if a.profile is not None:
         th = a.profile or [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5, 25.0]
         profile(th, "fit_observer_ball_profile" + ("_small" if max(th) <= 2.0 else ""))
-    if a.scan:
-        scan()
     if a.best:
         t0, th = a.best
         plot(best(t0, th), t0, th)

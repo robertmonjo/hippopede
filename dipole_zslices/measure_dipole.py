@@ -25,21 +25,25 @@ from astropy_healpix import HEALPix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
-NSIDE = 64
-BCUT = 30.0
-S_MIN = 0.3
-NMOCK = 100
-BETA = 369.82 / 299792.458
-L_CMB, B_CMB = 264.0, 48.3
-ALPHA_FIXED = 1.26
-SLICES = [(0.1, 0.8), (0.8, 1.3), (1.3, 1.8), (1.8, 2.5), (2.5, 4.0)]
-RNG = np.random.default_rng(20260928)
+with open(os.path.join(HERE, "..", "parameters.json"), encoding="utf-8") as f:
+    PAR = {k: v["value"] for k, v in json.load(f).items()}   # literature values and analysis choices, with sources
+C_KM_S = 299792.458
+NSIDE = PAR["QUAIA_NSIDE"]
+BCUT = PAR["QUAIA_GAL_CUT_DEG"]
+S_MIN = PAR["QUAIA_SELECTION_MIN"]
+NMOCK = PAR["QUAIA_N_MOCK"]
+BETA = PAR["V_CMB_KMS"] / C_KM_S
+L_CMB, B_CMB = PAR["LB_CMB_DEG"]
+ALPHA_FIXED = PAR["CATWISE_SPECTRAL_INDEX"]
+SLICES = [tuple(s) for s in PAR["QUAIA_Z_SLICES"]]
+RNG = np.random.default_rng(PAR["RNG_SEED_QUAIA"])
+G_LIM, G_HALF, G_EDGE = PAR["QUAIA_G_LIMIT"], PAR["QUAIA_SLOPE_HALF_STEP"], PAR["QUAIA_COLOUR_EDGE_WIDTH"]
 
 # Gaia DR3 photometric zero points (Riello et al. 2021, A&A 649, A3, Table 3): Vega and AB,
 # and approximate pivot wavelengths (nm) used only for the colour-based spectral index.
-ZP_VEGA = {"BP": 25.3385, "RP": 24.7479}
-ZP_AB = {"BP": 25.3540, "RP": 25.1040}
-LAM_BP, LAM_RP = 511.0, 777.0
+ZP_VEGA = PAR["GAIA_ZP_VEGA"]
+ZP_AB = PAR["GAIA_ZP_AB"]
+LAM_BP, LAM_RP = PAR["GAIA_PIVOT_NM"]["BP"], PAR["GAIA_PIVOT_NM"]["RP"]
 
 
 def unitvec(lon_deg, lat_deg):
@@ -124,18 +128,18 @@ def main():
                "N": int(sel.sum()), "median_z": float(np.median(z[sel])),
                "median_z_err": float(np.median(cat["redshift_quaia_err"][sel]))}
 
-        # --- counts slope x = d log10 N(<G) / d(0.4 G) = (dlnN/dG)/(0.4 ln10), centred at G=20.0
+        # --- counts slope x = d log10 N(<G) / d(0.4 G) = (dlnN/dG)/(0.4 ln10), centred at the limit G_LIM
         s5 = in5 & (z5 >= zlo) & (z5 < zhi)
-        n_hi, n_lo = np.sum(s5 & (G5 < 20.1)), np.sum(s5 & (G5 < 19.9))
-        x = (np.log(n_hi) - np.log(n_lo)) / 0.2 / (0.4 * np.log(10))
-        # one-sided check from G<20.0 catalogue alone: 19.8 -> 20.0
-        n_a, n_b = np.sum(sel & (G < 20.0)), np.sum(sel & (G < 19.8))
-        x_one = (np.log(n_a) - np.log(n_b)) / 0.2 / (0.4 * np.log(10))
+        n_hi, n_lo = np.sum(s5 & (G5 < G_LIM + G_HALF)), np.sum(s5 & (G5 < G_LIM - G_HALF))
+        x = (np.log(n_hi) - np.log(n_lo)) / (2 * G_HALF) / (0.4 * np.log(10))
+        # one-sided check from the G < G_LIM catalogue alone: G_LIM - G_EDGE -> G_LIM
+        n_a, n_b = np.sum(sel & (G < G_LIM)), np.sum(sel & (G < G_LIM - G_EDGE))
+        x_one = (np.log(n_a) - np.log(n_b)) / G_EDGE / (0.4 * np.log(10))
         # Poisson error on x (counts in shell vs below)
-        x_err = np.sqrt(1.0 / (n_hi - n_lo) + 1.0 / n_lo) / 0.2 / (0.4 * np.log(10))
+        x_err = np.sqrt(1.0 / (n_hi - n_lo) + 1.0 / n_lo) / (2 * G_HALF) / (0.4 * np.log(10))
 
         # --- colour spectral index, S_nu ~ nu^-alpha, sources with 19.8 < G < 20.0
-        edge = sel & (G > 19.8) & np.isfinite(bp) & np.isfinite(rp)
+        edge = sel & (G > G_LIM - G_EDGE) & np.isfinite(bp) & np.isfinite(rp)
         col_ab = (bp[edge] - rp[edge]) + (ZP_AB["BP"] - ZP_VEGA["BP"]) - (ZP_AB["RP"] - ZP_VEGA["RP"])
         alpha_i = col_ab / (2.5 * np.log10(LAM_RP / LAM_BP))
         alpha_col = float(np.median(alpha_i))
@@ -218,7 +222,7 @@ def main():
             print(key, q, trend[f"{key}_{q}"])
 
     # --- full sample with the stricter |b| > 40 deg mask (comparison with Mittal et al. 2024)
-    good40 = (np.abs(gal.b.deg) > 40.0) & (S_all > S_MIN)
+    good40 = (np.abs(gal.b.deg) > PAR["QUAIA_GAL_CUT_STRICT_DEG"]) & (S_all > S_MIN)
     N40 = np.bincount(pix_src[good40[pix_src]], minlength=hp.npix)[good40]
     full40 = {"f_sky": float(good40.mean())}
     for key, S_use in (("dip", S_all[good40]), ("dip_noSF", np.ones(int(good40.sum())))):

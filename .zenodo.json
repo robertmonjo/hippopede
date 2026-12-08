@@ -1,0 +1,27 @@
+{
+  "title": "Hippopede universe to model sector-dependent acceleration: reproduction scripts",
+  "upload_type": "software",
+  "description": "Scripts and data to reproduce the figures and numerical results of R. Monjo, M. Romero and A. E. Sasi, Hippopede universe to model sector-dependent acceleration, in preparation for The European Physical Journal C.",
+  "creators": [
+    {
+      "name": "Monjo, Robert",
+      "affiliation": "CUNEF Universidad"
+    },
+    {
+      "name": "Romero, Manel",
+      "affiliation": "University of Barcelona"
+    },
+    {
+      "name": "Sasi, Ardra E.",
+      "affiliation": "Mahatma Gandhi University"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "hippopede",
+    "cosmology",
+    "hyperconical model",
+    "coasting universe",
+    "sector-dependent acceleration"
+  ]
+}

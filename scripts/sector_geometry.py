@@ -21,6 +21,8 @@ import os
 
 import numpy as np
 
+from parameters import P
+
 
 def source_sector_deg(theta_obs_deg, rhat, cospsi):
     """Sector angle [deg] of a source at angular distance rhat [rad]; broadcasts."""
@@ -41,7 +43,7 @@ THETA_MAX_DEG = float(os.environ.get("HIPPOPEDE_THETA_MAX_DEG", "70"))
 # the observer lies at central angle chi_s <= 2 theta_obs + rhat, so every source up to z = 2.1
 # (rhat = 69.5 deg with the running index) stays in a sector theta_s <= THETA_MAX_DEG when
 # theta_obs <= (2 THETA_MAX_DEG - 69.5 deg)/2 = 35 deg.
-THETA_OBS_MAX_DEG = 35.0
+THETA_OBS_MAX_DEG = P["THETA_OBS_MAX_DEG"]
 
 
 # Light weight of a source sector, switched on with the environment variable HIPPOPEDE_LIGHT_WEIGHT = linear or sqrt
@@ -73,7 +75,7 @@ def lobe_volume_weight(theta_deg):
     return np.sin(2.0 * np.radians(np.asarray(theta_deg, dtype=float))) ** 2
 
 
-def _self_test():
+def _check_identities():
     r = np.radians(np.array([0.0, 10.0, 40.0, 120.0]))
     assert np.allclose(source_sector_deg(0.0, r, 1.0), np.degrees(r) / 2, atol=1e-5)  # observer on the axis
     assert np.allclose(source_sector_deg(20.0, r, 1.0), np.abs(40.0 - np.degrees(r)) / 2, atol=1e-5)  # towards the pole
@@ -89,4 +91,4 @@ def _self_test():
 
 
 if __name__ == "__main__":
-    _self_test()
+    _check_identities()

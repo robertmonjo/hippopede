@@ -43,6 +43,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 import hippopede_model as HM  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
 import t0_dispersion_match as DM  # noqa: E402
+from parameters import P  # noqa: E402
 
 FIG = ROOT / "figures"
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
@@ -50,7 +51,7 @@ Z = np.round(np.arange(0.02, 2.001, 0.02), 3)
 Z_FIT = (float(DM.Z_NODES[0]), float(DM.Z_NODES[-1]))
 BLUE, BLUE_1S, BLUE_2S = "#08519c", "#6baed6", "#c6dbef"
 LCDM_COLOUR = "#d62728"
-OR_REF = 9.0e-5
+OR_REF = P["OMEGA_R"]
 
 
 def lcdm(om):

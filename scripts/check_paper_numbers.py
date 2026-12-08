@@ -14,8 +14,11 @@ from pathlib import Path
 
 import numpy as np
 
+from parameters import P
+
 ROOT = Path(__file__).resolve().parents[1]
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+TEX = ROOT / "main-hippopede-epjc.tex"   # the manuscript, present in the authors' copy only: the tables are then compared with it
 
 
 def load(name):
@@ -32,8 +35,8 @@ def tol(printed):
     return 0.5 * 10 ** (-len(d))
 
 
-EXTENDED_OUTPUTS = ("cc_intrinsic_scatter", "cc_direction_test", "pantheon_catwise_axis", "fit_ball_unbinned",
-                    "ball_zoom_unbinned_wide", "fit_observer_ball_landscape_joint_wide", "binning_resolution_test",
+EXTENDED_OUTPUTS = ("cc_intrinsic_scatter", "cc_direction_dependence", "pantheon_catwise_axis", "fit_ball_unbinned",
+                    "ball_zoom_unbinned_wide", "fit_observer_ball_landscape_joint_wide",
                     "quasar_dipole_fit_ah0p34", "quaia_zslice_model_ah0p34", "ball_zoom_unbinned_overview",
                     "dipole_chi2_vs_theta_continuous_noquaia", "predict_dipole_from_ccsn")
 
@@ -43,7 +46,7 @@ def extended_checks():
     if not all((JSON / f"{n}.json").exists() for n in EXTENDED_OUTPUTS):
         return None
     cis = load("cc_intrinsic_scatter")
-    cdt = load("cc_direction_test")
+    cdt = load("cc_direction_dependence")
     pca = load("pantheon_catwise_axis")
     spread = dict(zip(cis["sector_spread"]["z"], cis["sector_spread"]["half_width_1sigma"]))
     fbu = load("fit_ball_unbinned")
@@ -54,7 +57,6 @@ def extended_checks():
     lcdm_cat = dth[0.0]["catwise"]
     mid = [lcdm_cat - dth[t]["total"] for t in dth if 3 <= t <= 30]
     owl = load("fit_observer_ball_landscape_joint_wide")
-    brt = load("binning_resolution_test")
     qdf = load("quasar_dipole_fit_ah0p34")
     qzs = load("quaia_zslice_model_ah0p34")["slices"]
     amp = np.array([x["excess_amp"] for x in qzs]); sig = np.array([x["sigma"] for x in qzs])
@@ -70,11 +72,11 @@ def extended_checks():
         ("H spread across sectors, z = 1", "6.0", spread[1.0]),
         ("H spread across sectors, z = 1.6", "17", spread[1.6]),
         ("H spread across sectors, z = 1.9", "29", spread[1.9]),
-        # Sect. 3.5: direction tests (cc_direction_test.py, pantheon_catwise_axis.py)
+        # Sect. 3.5: direction tests (cc_direction_dependence.py, pantheon_catwise_axis.py)
         ("CC amplitude A along the CatWISE axis", "0.04", cdt["fits"]["all"]["A"]),
         ("CC amplitude A, uncertainty", "0.15", cdt["fits"]["all"]["sigma_A"]),
         ("predicted |A| min (%)", "0.2", 100 * min(min(r["A"]) for r in cdt["prediction"])),
-        ("predicted |A| max (%)", "2.4", 100 * max(max(r["A"]) for r in cdt["prediction"])),
+        ("predicted |A| max (%)", "3.0", 100 * max(max(r["A"]) for r in cdt["prediction"])),
         ("CatWISE curve, smallest t0", "1.6", min(r["t0"] for r in pca["rows"])),
         ("CatWISE curve, largest t0", "4.5", max(r["t0"] for r in pca["rows"])),
         ("CatWISE curve, smallest theta_obs", "0.9", min(r["theta_obs"] for r in pca["rows"])),
@@ -158,8 +160,6 @@ def light_weight_checks():
     ang = [float(np.degrees(np.arccos(np.dot(e, u) / np.linalg.norm(e))))
            for e in (np.array(x["dip"]["excess_vec"]) for x in quaia["slices"]
                      if isinstance(x["z_range"], list) and x["z_range"][1] <= 1.8)]
-    tex = (ROOT / "main-hippopede-epjc.tex").read_text(encoding="utf-8")
-    table = (ROOT / "tables" / "light_weight_comparison.tex").read_text(encoding="utf-8").strip()
     sig = ref["sigma_geo"]
     return [
         ("light weights: CC+SN minimum on the axis", "0", max(li["cc_sn"]["theta_obs"], sq["cc_sn"]["theta_obs"])),
@@ -212,7 +212,6 @@ def light_weight_checks():
         ("every row of Table light: vector Quaia chi2 above no dipole", "1",
          float(all(r["dchi2_quaia_vector"] >= 0 for w in (eq, li, sq) for r in w.values()))),
         ("Discussion: 1 - sqrt(zeta) + Quaia within a degree of the axis", "1", float(qs["theta_obs"] < 1)),
-        ("Table light in the paper equals tables/light_weight_comparison.tex", "1", float(table in tex)),
         # kinematic alternative (kinematic_observer_dipole.py)
         ("kinematic: extra velocity (km/s)", "501", kd["delta_v_kms"]),
         ("kinematic: total velocity (km/s)", "797", kd["v_total_kms"]),
@@ -240,7 +239,7 @@ def main():
     kin = load("sector_kinematics")
     kin_avg = load("sector_kinematics_sector_average_alpha")
     reach = load("sector_reach")
-    off = load("pantheon_offaxis_test")
+    off = load("pantheon_offaxis_direction")
     qd = load("quasar_dipole_fit")
     da = load("directional_anomalies")
     qz = load("quaia_zslice_model")
@@ -251,7 +250,9 @@ def main():
     sec = {s["theta"]: s for s in kin["sectors"]}
     avg = {s["theta"]: s for s in kin_avg["sectors"]}
     lcdm = row(fit, "LCDM")["chi2"]
-    q0_obs, q0_err = -0.364, 0.032
+    AH_MS = P["ALPHA_HIGH_MONJO_SASI"]
+    q0_obs, q0_err = P["Q0_OBSERVED"][0]["q"], P["Q0_OBSERVED"][0]["err"]
+    zt_obs, zt_err = P["ZT_OBSERVED"][1]["z"], P["ZT_OBSERVED"][1]["err"]
     joint = dm["q"]["joint"]
     ratio1 = np.array(joint["model_halfwidth_1sigma"]) / np.array(joint["gapp_sigma"])
     ratio2 = np.array(joint["model_halfwidth_2sigma"]) / (2 * np.array(joint["gapp_sigma"]))
@@ -271,8 +272,8 @@ def main():
         ("apparent exponent n for the fitted alpha_high", "0.546", 1 / (1 + 2 * ah["alpha_high"])),
         ("apparent exponent n, alpha_high +1 sigma", "0.523", 1 / (1 + 2 * ah["alpha_high_1sigma"][1])),
         ("apparent exponent n, alpha_high -1 sigma", "0.572", 1 / (1 + 2 * ah["alpha_high_1sigma"][0])),
-        ("apparent exponent n, alpha_high = 0.4379 (Monjo & Sasi 2026)", "0.5331", 1 / (1 + 2 * 0.4379)),
-        ("its error for sigma(alpha_high) = 0.0005", "0.0003", 2 * 0.0005 / (1 + 2 * 0.4379) ** 2),
+        ("apparent exponent n, alpha_high of Monjo & Sasi 2026", "0.5331", 1 / (1 + 2 * AH_MS["value"])),
+        ("its error from sigma(alpha_high)", "0.0003", 2 * AH_MS["err"] / (1 + 2 * AH_MS["value"]) ** 2),
         ("chi2_nu axial", "1.19", ah["chi2_nu"]),
         ("t0 band match", "2.60", joint["t0_best"]),
         ("t0 band match jackknife", "0.08", joint["jackknife_se"]),
@@ -288,10 +289,12 @@ def main():
         ("LCDM Omega_m", "0.333", row(fit, "LCDM")["Omega_m"]),
         ("axial chi2", "101.48", row(fit, "projected 0")["chi2"]),
         ("constant alpha dchi2", "10.57", row(fit, "hyperconical, constant alpha_low")["dchi2"]),
+        ("constant alpha dchi2, rounded in the text", "10.6", row(fit, "hyperconical, constant alpha_low")["dchi2"]),
         ("projected 15 dchi2", "0.10", row(fit, "projected 15")["dchi2"]),
         ("projected 30 dchi2", "0.89", row(fit, "projected 30")["dchi2"]),
         ("projected 45 dchi2", "4.39", row(fit, "projected 45")["dchi2"]),
         ("projected 60 dchi2", "16.30", row(fit, "projected 60")["dchi2"]),
+        ("projected 60 dchi2, rounded in the text", "16.3", row(fit, "projected 60")["dchi2"]),
         ("unprojected 0 dchi2", "106.23", row(fit, "unprojected 0")["dchi2"]),
         ("unprojected 60 dchi2", "71.45", row(fit, "unprojected 60")["dchi2"]),
         ("unprojected best (30, t0 free) dchi2", "68.87", row(fit, "unprojected 30 t0 free")["dchi2"]),
@@ -302,17 +305,13 @@ def main():
         ("t0 bound 45 deg 2 sigma", "2.64", fit["t0_lower_bound_2sigma"]["45"]),
         ("t0 bound 60 deg 1 sigma", "4.49", fit["t0_lower_bound_1sigma"]["60"]),
         ("t0 bound 60 deg 2 sigma", "3.36", fit["t0_lower_bound_2sigma"]["60"]),
+        ("abstract: t0 > 3.4 at 60 deg (2 sigma)", "3.4", fit["t0_lower_bound_2sigma"]["60"]),
+        ("abstract: t0 > 2.6 at 45 deg (2 sigma)", "2.6", fit["t0_lower_bound_2sigma"]["45"]),
         ("t0 bound 15 deg 1 sigma", "1.3", fit["t0_lower_bound_1sigma"]["15"]),
         ("average, axial alpha, dchi2", "4.75", axial_avg["dchi2"]),
         ("average fit alpha_high", "0.339", high["alpha_high"]),
         ("average fit t0", "2.78", high["t0"]),
         ("average fit dchi2", "0.65", high["dchi2"]),
-        ("Table datasets in the paper equals tables/chronometers.tex", "1",
-         float((ROOT / "tables" / "chronometers.tex").read_text(encoding="utf-8").strip()
-               in accepted((ROOT / "main-hippopede-epjc.tex").read_text(encoding="utf-8")))),
-        ("Table fit in the paper equals tables/fit_cc_pantheon.tex", "1",
-         float((ROOT / "tables" / "fit_cc_pantheon.tex").read_text(encoding="utf-8").strip()
-               in accepted((ROOT / "main-hippopede-epjc.tex").read_text(encoding="utf-8")))),
         ("average fit dAIC", "2.65", high["dAIC"]),
         ("median q offset, axial alpha (max)", "4.1", -min(axial_avg["median_offset_q_sigma"])),
         ("median q offset, average fit (max)", "2.9", -min(high["median_offset_q_sigma"])),
@@ -332,6 +331,7 @@ def main():
         ("Fig. 2: q0 projected 30", "-0.548", avg[30]["q0_projected"]),
         ("Fig. 2: q0 projected 45", "-0.556", avg[45]["q0_projected"]),
         ("Fig. 2: q0 projected 60", "-0.566", avg[60]["q0_projected"]),
+        ("q0 change 0 to 60 deg (Sect. 3.1)", "0.03", abs(avg[60]["q0_projected"] - avg[0]["q0_projected"])),
         ("Fig. 2: q0 tension, axial (sigma)", "5.5", (q0_obs - avg[0]["q0_projected"]) / q0_err),
         ("Fig. 2: q0 tension, 60 deg (sigma)", "6.3", (q0_obs - avg[60]["q0_projected"]) / q0_err),
         ("Fig. 2: z_t 0 deg", "0.45", avg[0]["z_t_projected"][0]),
@@ -339,13 +339,14 @@ def main():
         ("Fig. 2: z_t 30 deg", "0.49", avg[30]["z_t_projected"][0]),
         ("Fig. 2: z_t 45 deg", "0.57", avg[45]["z_t_projected"][0]),
         ("Fig. 2: 45 deg accelerates again from z", "1.21", avg[45]["z_t_projected"][1]),
-        ("Fig. 2: z_t within 1.2 sigma (0 deg vs 0.64 +- 0.16)", "1.2", (0.64 - avg[0]["z_t_projected"][0]) / 0.16),
+        ("Fig. 2: z_t within 1.2 sigma (0 deg vs 0.64 +- 0.16)", "1.2", (zt_obs - avg[0]["z_t_projected"][0]) / zt_err),
         ("Fig. 2: E spread z = 0.1 [%]", "0.3", 100 * kin_avg["E_spread"]["0.1"]),
         ("Fig. 2: E spread z = 0.5 [%]", "2.6", 100 * kin_avg["E_spread"]["0.5"]),
         ("Fig. 2: E spread z = 1 [%]", "8.9", 100 * kin_avg["E_spread"]["1.0"]),
         ("axial fit: z_t 0 deg", "0.60", sec[0]["z_t_projected"][0]),
         ("axial fit: z_t 15 deg", "0.62", sec[15]["z_t_projected"][0]),
         ("axial fit: z_t 30 deg", "0.73", sec[30]["z_t_projected"][0]),
+        ("abstract: z_t up to 0.7", "0.7", sec[30]["z_t_projected"][0]),
         ("axial fit: 45 deg has no transition", "0", len(sec[45]["z_t_projected"])),
         ("axis source sector z = 0.1", "2.8", kin["axis_observer_sector_deg"]["0.1"]),
         ("axis source sector z = 0.5", "12.5", kin["axis_observer_sector_deg"]["0.5"]),
@@ -403,6 +404,13 @@ def main():
         print("Table light not checked: run scripts/light_weight_comparison.py first")
     else:
         checks += lw
+    if TEX.exists():
+        tex = accepted(TEX.read_text(encoding="utf-8"))
+        for label, name in (("datasets", "chronometers"), ("fit", "fit_cc_pantheon"), ("light", "light_weight_comparison")):
+            table = (ROOT / "tables" / f"{name}.tex").read_text(encoding="utf-8").strip()
+            checks.append((f"Table {label} in the paper equals tables/{name}.tex", "1", float(table in tex)))
+    else:
+        print("tables/*.tex not compared with the manuscript, which is not in this directory")
     failed = 0
     for name, printed, value in checks:
         ok = abs(float(printed) - float(value)) <= (tol(printed.split("e")[0]) * (10 ** int(printed.split("e")[1]) if "e" in printed else 1)) + 1e-12

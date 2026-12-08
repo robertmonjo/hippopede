@@ -35,21 +35,23 @@ import numpy as np
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import hippopede_model as HM  # noqa: E402
 import sector_geometry as G  # noqa: E402
 
-Z_NODES = np.round(np.arange(0.1, 1.21, 0.1), 2)
+ZN = P["BAND_Z_NODES"]
+Z_NODES = np.round(np.arange(ZN["min"], ZN["max"] + 1e-9, ZN["step"]), 2)
 
 
 def set_nodes(zmin, zmax):
-    """Band-match nodes z = zmin, zmin + 0.1, ..., zmax."""
+    """Band-match nodes z = zmin, zmin + step, ..., zmax."""
     global Z_NODES
-    Z_NODES = np.round(np.arange(zmin, zmax + 1e-9, 0.1), 2)
+    Z_NODES = np.round(np.arange(zmin, zmax + 1e-9, ZN["step"]), 2)
 
 
 def node_suffix(zmin, zmax):
-    return "" if (abs(zmin - 0.1) < 1e-9 and abs(zmax - 1.2) < 1e-9) else f"_z{zmin:g}-{zmax:g}".replace(".", "p")
+    return "" if (abs(zmin - ZN["min"]) < 1e-9 and abs(zmax - ZN["max"]) < 1e-9) else f"_z{zmin:g}-{zmax:g}".replace(".", "p")
 THETA = np.arange(0.25, G.THETA_MAX_DEG, 0.5)
 W = G.lobe_volume_weight(THETA)
 W /= W.sum()
@@ -128,7 +130,7 @@ DEFAULT_GAPP = "gapp_reconstruction_compilation_gls_cc.json"
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gapp", nargs="+", default=[DEFAULT_GAPP], help="reconstruction files in figures/")
-    ap.add_argument("--z-nodes", nargs=2, type=float, default=(0.1, 1.2), metavar=("ZMIN", "ZMAX"))
+    ap.add_argument("--z-nodes", nargs=2, type=float, default=(ZN["min"], ZN["max"]), metavar=("ZMIN", "ZMAX"))
     args = ap.parse_args()
     set_nodes(*args.z_nodes)
     sfx = node_suffix(*args.z_nodes)

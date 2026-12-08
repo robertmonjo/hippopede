@@ -1,4 +1,4 @@
-"""Build cc_compilation.csv: cosmic-chronometer H(z) measurements, each checked against the original paper.
+"""Build cc_compilation.csv: cosmic-chronometer H(z) measurements, each checked against the published paper.
 
 Values are typed from the papers (see sources.md). Totals are recomputed as the quadrature sum of the
 statistical and systematic components when both are published; the total printed in the paper is kept

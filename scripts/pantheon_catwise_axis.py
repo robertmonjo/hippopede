@@ -3,7 +3,7 @@
 The observer is placed where the light-cone ball model (fit_observer_ball.py) reproduces the CatWISE
 quasar-dipole excess: for a set of t0, theta_obs on the CatWISE curve at the fitted alpha_high
 (json/fit_observer_ball_landscape_joint_wide.json, from plot_observer_ball_landscape.py).  At each
-point the unbinned Pantheon+ chi2 (pantheon_offaxis_test.py: line-of-sight sector path, full STAT+SYS
+point the unbinned Pantheon+ chi2 (pantheon_offaxis_direction.py: line-of-sight sector path, full STAT+SYS
 covariance, M minimised analytically) is computed for
   - the axis observer (theta_obs = 0, isotropic),
   - the projected axis pointing to the CatWISE excess direction n_C and to -n_C,
@@ -27,13 +27,14 @@ import astropy.units as u
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
-import pantheon_offaxis_test as T  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
 import quasar_dipole_fit as QD  # noqa: E402
 
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
-T0_POINTS = (1.6, 1.8, 2.2, 2.7, 3.3, 3.9, 4.5)
-N_RANDOM = 2000
+T0_POINTS = tuple(P["CATWISE_CURVE_T0_POINTS"])
+N_RANDOM = P["N_RANDOM_AXES_PANTHEON"]
 
 
 def catwise_axis_icrs():
@@ -69,7 +70,7 @@ def run(args):
     c_axis = sky.chi2(tab, 0.0, n_c)
     c_plus = sky.chi2(tab, theta, n_c)
     c_minus = sky.chi2(tab, theta, -n_c)
-    rng = np.random.default_rng(12345)
+    rng = np.random.default_rng(P["RNG_SEED_PANTHEON_AXIS"])
     r = rng.normal(size=(N_RANDOM, 3))
     r /= np.linalg.norm(r, axis=1)[:, None]
     c_rand = np.array([sky.chi2(tab, theta, v) for v in r])

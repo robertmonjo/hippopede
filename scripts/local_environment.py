@@ -1,7 +1,7 @@
 """Local environment of an observer near the axis: effective q0 dipole versus redshift.
 
 All sectors share the time t0, so a source sector expands at H_c,theta_s(t0) relative to the
-observer's H_c,theta_obs(t0) (pantheon_offaxis_test.e_table carries that factor).  Along the
+observer's H_c,theta_obs(t0) (pantheon_offaxis_direction.e_table carries that factor).  Along the
 direction towards the projected axis the source sector is theta_s = |chi_obs - rhat(z)|/2
 (sector_geometry.py), which crosses the axis where rhat(z) = chi_obs = 2 theta_obs.
 
@@ -27,11 +27,12 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-import pantheon_offaxis_test as T  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
+from parameters import P  # noqa: E402
 
 Z = np.array([0.002, 0.005, 0.01, 0.015, 0.02, 0.025, 0.03, 0.035, 0.04, 0.05, 0.06, 0.08, 0.1, 0.15, 0.2, 0.3])
-Z_S_COLIN = 0.026  # redshift scale of the supernova q0 dipole (Colin et al. 2019)
+Z_S_COLIN = P["COLIN_Z_SCALE"]  # redshift scale of the supernova q0 dipole
 
 
 def z_crossing(theta_obs_deg):

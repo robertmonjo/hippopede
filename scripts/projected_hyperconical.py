@@ -6,7 +6,7 @@ Projection (Monjo 2018, k=1):
     H(z) = (d rhat/dz)^{-1}.
 
 Near the boundary g ~ (1+z)^{-2}, so g drops below machine precision at
-z ~ 1e8 and x(z) can no longer be resolved.  Above Z_REF the code therefore
+z ~ 1e8 and x(z) cannot be resolved.  Above Z_REF the code therefore
 evaluates g through its exact asymptotic law, ln g = ln g(Z_REF) - 2 ln[(1+z)/(1+Z_REF)],
 whose relative corrections are O(g(Z_REF)) ~ 1e-8.  All large numbers are
 handled in logarithms.
@@ -16,10 +16,12 @@ from __future__ import annotations
 
 import numpy as np
 
+from parameters import P
+
 Z_REF = 1.0e4
 GAMMA_U = np.pi / 3.0
-# low-redshift projection index of the hyperconical model (Monjo 2018, PRD 98, 043508)
-ALPHA_LOW = 0.283
+# low-redshift projection index of the hyperconical model
+ALPHA_LOW = P["ALPHA_LOW"]
 
 
 def load_alpha_high():

@@ -10,7 +10,7 @@ delta_i = (H_i - H_fit)/H_fit, are fitted as delta = A mu_i, mu_i = <v_i> . n_C,
 covariance; n_C is the CatWISE excess axis (quasar_dipole_fit.excess_vector).  The significance is
 calibrated with random axes, and a dipole of free direction is also fitted.  The prediction of the
 model is the relative difference of E(z) between the lines of sight towards and away from the axis.
-Writes json/cc_direction_test.json.
+Writes json/cc_direction_dependence.json.
 """
 
 from __future__ import annotations
@@ -28,11 +28,12 @@ from scipy.optimize import minimize
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import likelihood as L  # noqa: E402
 import quasar_dipole_fit as QD  # noqa: E402
 
-RNG = np.random.default_rng(1)
+RNG = np.random.default_rng(P["RNG_SEED_CC_DIRECTION"])
 
 
 def gal_vec(ra, dec):
@@ -111,7 +112,7 @@ def main():
         a = (mu[sel] @ ci @ d[sel]) / f
         return a, 1 / np.sqrt(f), a**2 * f
 
-    rand = RNG.normal(size=(4000, 3))
+    rand = RNG.normal(size=(P["N_RANDOM_AXES_CC"], 3))
     rand /= np.linalg.norm(rand, axis=1)[:, None]
     out = {"lcdm_cc_only": p.tolist(), "points": [], "fits": {}}
     for i in np.argsort(z):
@@ -128,12 +129,16 @@ def main():
         print(f"{name:6s}: A = {a:+.3f} +- {sa:.3f}; random axes with larger Delta chi2: {np.mean(null >= dchi):.2f}; "
               f"free dipole |D| = {np.linalg.norm(dv):.3f}, Delta chi2 = {dv @ fm @ dv:.2f} (3 dof)")
     out["prediction"] = predicted_amplitude()
-    (ROOT / "json" / "cc_direction_test.json").write_text(json.dumps(out, indent=1))
+    (ROOT / "json" / "cc_direction_dependence.json").write_text(json.dumps(out, indent=1))
 
 
-def predicted_amplitude(configs=((0.3347, 1.7412, 1.0), (0.4034, 3.935, 15.0)), zs=(0.5, 1.0, 1.5)):
+def predicted_amplitude(configs=None, zs=(0.5, 1.0, 1.5)):
     """(E_towards - E_away)/(E_towards + E_away) along the projected axis, for (alpha_high, t0, theta_obs)
-    on the CatWISE curve (fit_observer_ball.py, plot_observer_ball_landscape.py)."""
+    on the CatWISE curve: by default the points of pantheon_catwise_axis.points(), read from the joint landscape
+    of plot_observer_ball_landscape.py."""
+    if configs is None:
+        import pantheon_catwise_axis as PCA
+        configs = [(ah, t0, th) for t0, th, ah in PCA.points()]
     import fit_observer_ball as OB
     import projected_hyperconical as PH
     import sector_geometry as G

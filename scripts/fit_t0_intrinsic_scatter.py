@@ -27,13 +27,14 @@ from scipy.optimize import brentq, minimize_scalar
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import hippopede_model as HM  # noqa: E402
 import sector_geometry as G  # noqa: E402
 
 THETA = np.arange(0.25, G.THETA_MAX_DEG, 0.5)
 W = G.lobe_volume_weight(THETA)
-Z_MAX = 2.1
+Z_MAX = P["SN_Z_MAX"]
 
 
 def load_sn():
@@ -42,7 +43,7 @@ def load_sn():
     with open(src / "Pantheon+SH0ES_STAT+SYS.cov") as f:
         n = int(f.readline())
         cov = np.fromstring(f.read(), sep="\n").reshape(n, n)
-    sel = np.where((d["zHD"] > 0.01) & (d["zHD"] < Z_MAX) & (d["IS_CALIBRATOR"] == 0))[0]
+    sel = np.where((d["zHD"] > P["SN_Z_MIN"]) & (d["zHD"] < Z_MAX) & (d["IS_CALIBRATOR"] == 0))[0]
     return d["zHD"][sel], d["zHEL"][sel], d["m_b_corr"][sel], cov[np.ix_(sel, sel)]
 
 

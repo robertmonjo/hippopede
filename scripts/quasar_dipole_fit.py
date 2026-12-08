@@ -18,7 +18,7 @@ changes by
 at fixed z).  The dipole is D(z) = (3/2) int delta ln N cos psi sin psi dpsi, averaged over a
 redshift distribution p(z) (z^2 exp(-z/0.4), mean 1.2 before truncation, or flat) on
 0.1 <= z <= 2.1, with the count slope x = 1.7 of the sample; results are also given for x = 1.5 and 1.8.
-Sector rates in common units (pantheon_offaxis_test.e_table).  Neglects source evolution,
+Sector rates in common units (pantheon_offaxis_direction.e_table).  Neglects source evolution,
 magnification and the null geodesics of the model.  Writes json/quasar_dipole_fit.json.
 """
 
@@ -37,18 +37,20 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-import pantheon_offaxis_test as T  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
 import sector_geometry as G  # noqa: E402
+from parameters import P  # noqa: E402
 
-D_OBS, LB_OBS = 0.01554, (238.2, 28.8)
-LB_CMB = (264.0, 48.3)
-BETA, ALPHA_SPEC = 369.82 / 299792.458, 1.26
-X_SLOPE = 1.7                                     # Dam, Lewis & Brewer 2023
+C_KM_S = 299792.458
+D_OBS, LB_OBS = P["CATWISE_DIPOLE"], tuple(P["CATWISE_DIPOLE_LB_DEG"])
+LB_CMB = tuple(P["LB_CMB_DEG"])
+BETA, ALPHA_SPEC = P["V_CMB_KMS"] / C_KM_S, P["CATWISE_SPECTRAL_INDEX"]
+X_SLOPE = P["CATWISE_COUNT_SLOPE"]
 D_KIN = (2.0 + X_SLOPE * (1.0 + ALPHA_SPEC)) * BETA
-SIG_GEO = (D_OBS - D_KIN) / 4.9
-Z_Q = np.linspace(0.1, 2.1, 41)
-PSI = np.linspace(0.0, np.pi, 37)
-THETA_OBS = [0, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 35]  # up to sector_geometry.THETA_OBS_MAX_DEG
+SIG_GEO = (D_OBS - D_KIN) / P["CATWISE_SIGNIFICANCE_SIGMA"]
+Z_Q = np.linspace(*P["QUASAR_Z_GRID"][:2], P["QUASAR_Z_GRID"][2])
+PSI = np.linspace(0.0, np.pi, P["DIPOLE_PSI_NODES"])
+THETA_OBS = list(P["DIPOLE_THETA_OBS_DEG"])  # up to sector_geometry.THETA_OBS_MAX_DEG
 
 
 def unit_icrs(l, b):
@@ -63,7 +65,7 @@ def excess_vector():
 
 
 def pz(kind):
-    p = Z_Q**2 * np.exp(-Z_Q / 0.4) if kind == "gamma" else np.ones_like(Z_Q)
+    p = Z_Q**2 * np.exp(-Z_Q / P["QUASAR_PZ_SCALE"]) if kind == "gamma" else np.ones_like(Z_Q)
     return p / np.trapezoid(p, Z_Q)
 
 
@@ -122,7 +124,7 @@ def options():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from-average-fit", action="store_true")
     ap.add_argument("--alpha-high", type=float, default=None, help="any alpha_high; outputs get the suffix _ah<value>")
-    ap.add_argument("--t0-range", nargs=2, type=float, default=(2.4, 6.0), metavar=("MIN", "MAX"),
+    ap.add_argument("--t0-range", nargs=2, type=float, default=tuple(P["DIPOLE_T0_RANGE"]), metavar=("MIN", "MAX"),
                     help="range of the t0 grid (geometric) with --alpha-high or --from-average-fit")
     ap.add_argument("--t0-n", type=int, default=10, help="number of t0 values in that grid")
     ap.add_argument("--theta-obs", nargs="+", type=float, default=None, help="observer sectors [deg] (default THETA_OBS)")
@@ -148,10 +150,10 @@ def main():
     print(f"x = {X_SLOPE:.3f}; D_geo = {d_geo:.4f} +- {SIG_GEO:.4f} towards (l,b) = ({lb_geo[0]:.1f}, {lb_geo[1]:.1f})")
     out = {"x": X_SLOPE, "D_geo": d_geo, "sigma": SIG_GEO, "excess_lb": lb_geo, "theta_obs_grid": THETA_OBS,
            "reference_t0": t_ref, "runs": []}
-    for t0 in (t0_list or sorted({t_ref, 2.5, 3.0, 4.0, 6.0, 10.0})):
+    for t0 in (t0_list or sorted({t_ref, *P["DIPOLE_T0_VALUES"]})):
         tab = T.e_table(t0)
         for kind in ("gamma", "flat"):
-            for x in (X_SLOPE, 1.5, 1.8):
+            for x in (X_SLOPE, *P["DIPOLE_COUNT_SLOPE_ALTERNATIVES"]):
                 res = [dipole(tab, th, x, pz(kind)) for th in THETA_OBS]
                 d = [r[0] for r in res]
                 da = np.abs(d)

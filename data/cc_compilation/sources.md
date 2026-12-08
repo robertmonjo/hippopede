@@ -1,6 +1,6 @@
 # Cosmic-chronometer H(z) compilation: sources and verification
 
-`cc_compilation.csv` lists 47 H(z) measurements obtained with the differential-age (cosmic chronometer, CC) method, from 18 papers published or posted between 2003 and 2026. `build_cc_compilation.py` writes the file; every value in it was read in the original paper (arXiv PDF, version stated below). H(z) and all errors are in km s⁻¹ Mpc⁻¹.
+`cc_compilation.csv` lists 47 H(z) measurements obtained with the differential-age (cosmic chronometer, CC) method, from 18 papers published or posted between 2003 and 2026. `build_cc_compilation.py` writes the file; every value in it was read in the published paper (arXiv PDF, version stated below). H(z) and all errors are in km s⁻¹ Mpc⁻¹.
 
 ## Columns
 

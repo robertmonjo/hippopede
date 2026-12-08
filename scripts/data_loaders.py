@@ -16,11 +16,13 @@ from pathlib import Path
 
 import numpy as np
 
+from parameters import P
+
 ROOT = Path(__file__).resolve().parents[1]
 CC_FILE = ROOT / "data" / "cc_compilation" / "cc_compilation.csv"
 SN_FILE = ROOT / "data" / "gapp" / "pantheon_plus_binned_50_gls.csv"
 SN_COV_FILE = ROOT / "data" / "gapp" / "pantheon_plus_binned_50_gls_cov_d.csv"
-H0_SH0ES = 73.04  # km/s/Mpc, distance scale of the Pantheon+ MU_SH0ES moduli
+H0_SH0ES = P["H0_SH0ES"]  # km/s/Mpc, distance scale of the Pantheon+ MU_SH0ES moduli
 
 
 def load_cc(all_rows: bool = False):

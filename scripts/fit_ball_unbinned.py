@@ -5,7 +5,7 @@ the average over the ball rho <= rhat(z) around it.  The chronometers see the ba
 supernova i at redshift z_i in direction n_i has the comoving distance
     D_C,i = <D_C>(z_i) * D_los(z_i, n_i) / <D_los>(z_i),
 the ball average modulated by the line-of-sight distance through the sectors crossed in its direction
-(pantheon_offaxis_test.Sky, Eq. dc_direction of the paper) relative to its average over the sky at the
+(pantheon_offaxis_direction.Sky, Eq. dc_direction of the paper) relative to its average over the sky at the
 same redshift; for theta_obs = 0 the modulation is 1.  mu_i = 5 log10[(1 + z_hel,i) D_C,i] + M.
 The projected axis points opposite to the CatWISE excess (the model count dipole is negative).
 
@@ -33,17 +33,18 @@ from scipy.optimize import minimize, minimize_scalar
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
+from parameters import P  # noqa: E402
 
 import fit_observer_ball as OB  # noqa: E402
 import likelihood as L  # noqa: E402
 import pantheon_catwise_axis as PCA  # noqa: E402
-import pantheon_offaxis_test as T  # noqa: E402
+import pantheon_offaxis_direction as T  # noqa: E402
 
 JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
-A_GRID = np.round(np.arange(0.30, 0.4301, 0.01), 3)
-T_GRID = np.round(np.geomspace(1.5, 8.0, 22), 4)
-TH_GRID = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 11.0, 15.0, 20.0, 25.0])
-DIPOLE_ALPHAS = (0.30, 0.32, 0.34, 0.36, 0.38, 0.40, 0.42, 0.44)
+A_GRID = np.round(np.arange(P["BALL_ALPHA_GRID"]["start"], P["BALL_ALPHA_GRID"]["stop"], P["BALL_ALPHA_GRID"]["step"]), 3)
+T_GRID = np.round(np.geomspace(P["BALL_T0_GRID"]["start"], P["BALL_T0_GRID"]["stop"], P["BALL_T0_GRID"]["num"]), 4)
+TH_GRID = np.array(P["BALL_THETA_GRID_DEG"])
+DIPOLE_ALPHAS = tuple(P["BALL_DIPOLE_ALPHAS"])
 DIPOLE_SUFFIX = ""   # suffix of the dipole runs after _ah<value> (set_dipole_runs)
 Z_AVG = np.linspace(0.01, 1.92, 60)          # redshifts of the sky average of D_los
 U_PSI, W_PSI = np.polynomial.legendre.leggauss(24)   # cos(psi) nodes for that average
@@ -61,7 +62,7 @@ def sn():
 
 
 def los_table(ah, t0):
-    """Sector table of fit_observer_ball on the grid of pantheon_offaxis_test (TH_TAB x Z_TAB)."""
+    """Sector table of fit_observer_ball on the grid of pantheon_offaxis_direction (TH_TAB x Z_TAB)."""
     E, _, _ = OB.sector_table(ah, t0)
     th = np.clip(T.TH_TAB, OB.THETA[0], OB.THETA[-1])
     rows = np.array([np.interp(th, OB.THETA, E[:, j]) for j in range(E.shape[1])]).T     # TH_TAB x ZW
@@ -284,8 +285,8 @@ def main():
     b = res["cc_sn_catwise"]
     if b["theta_obs"] > 0.05:
         p = Point(b["alpha_high"], b["t0"])
-        rng = np.random.default_rng(7)
-        axes = rng.normal(size=(2000, 3))
+        rng = np.random.default_rng(P["RNG_SEED_BALL_AXES"])
+        axes = rng.normal(size=(P["N_RANDOM_AXES_BALL"], 3))
         axes /= np.linalg.norm(axes, axis=1)[:, None]
         cs = np.array([sum(p.chi2(b["theta_obs"], v)) for v in axes])
         c_fix = sum(p.chi2(b["theta_obs"], axis_opposite_catwise()))
