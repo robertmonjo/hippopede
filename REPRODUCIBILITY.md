@@ -43,6 +43,7 @@ comparison, and not in the paper.
 | Fits of every sector, projected and unprojected, at the reference t0 and with t0 free; t0 bounds per sector (Sect. 4.2) | `fit_cc_pantheon.py` | `json/fit_cc_pantheon.json` |
 | Fit to the sector-averaged history, offsets from the GaPP median (Sect. 4.3, Table 2) | `fit_sector_average.py` | `json/fit_sector_average.json` |
 | Table 2 (the rows of the two fits above shown in the paper) | `table_fit_cc_pantheon.py` | `tables/fit_cc_pantheon.tex` |
+| Table 1 (the chronometers used by the likelihood) | `table_chronometers.py` | `tables/chronometers.tex` |
 | q0, z_t and spread of E for Fig. 2 (Sect. 4.1) | `sector_kinematics.py --from-average-fit` | `json/sector_kinematics_sector_average_alpha.json` |
 | z_t with the index fitted to the axial sector, sector of a source for the axis observer (Sects. 4.1, 4.3) | `sector_kinematics.py` | `json/sector_kinematics.json` |
 | Redshift reach of the sectors, z_h (Sects. 3.2, 4.4; Appendix G) | `sector_reach.py` | `json/sector_reach.json` |

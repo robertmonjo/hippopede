@@ -307,6 +307,9 @@ def main():
         ("average fit alpha_high", "0.339", high["alpha_high"]),
         ("average fit t0", "2.78", high["t0"]),
         ("average fit dchi2", "0.65", high["dchi2"]),
+        ("Table datasets in the paper equals tables/chronometers.tex", "1",
+         float((ROOT / "tables" / "chronometers.tex").read_text(encoding="utf-8").strip()
+               in accepted((ROOT / "main-hippopede-epjc.tex").read_text(encoding="utf-8")))),
         ("Table fit in the paper equals tables/fit_cc_pantheon.tex", "1",
          float((ROOT / "tables" / "fit_cc_pantheon.tex").read_text(encoding="utf-8").strip()
                in accepted((ROOT / "main-hippopede-epjc.tex").read_text(encoding="utf-8")))),

@@ -37,6 +37,7 @@ STEPS = [
     ["scripts/fit_t0_intrinsic_scatter.py"],
     ["scripts/t0_summary.py"],
     # fits and kinematics
+    ["scripts/table_chronometers.py"],
     ["scripts/fit_cc_pantheon.py"],
     ["scripts/fit_sector_average.py"],
     ["scripts/table_fit_cc_pantheon.py"],
