@@ -194,12 +194,33 @@ def main():
         # (b) chronometers + supernovae as a difference with flat LCDM on a linear axis (LCDM is zero).
         l0 = out["references_total"]["LCDM"]
         fig, (ax, bx) = plt.subplots(2, 1, figsize=(7.2, 6.2), dpi=180, sharex=True, gridspec_kw={"height_ratios": [1.5, 1], "hspace": 0.08})
-        ax.plot(x, g("with_cc_sn", "catwise"), color="#1a9641", lw=1.8)
+        xf = np.geomspace(0.1, 45, 2000)
+
+        def interval(y, level):   # contiguous range of observer sectors around the minimum where the curve stays below `level`
+            yf = np.interp(np.log(xf), np.log(x), y)
+            k = int(np.argmin(yf))
+            i = k
+            while i > 0 and yf[i - 1] <= level:
+                i -= 1
+            j = k
+            while j < len(xf) - 1 and yf[j + 1] <= level:
+                j += 1
+            return xf[i], xf[j]
+
+        cw, cs = g("with_cc_sn", "catwise"), g("with_cc_sn", "dchi2_cc_sn")
+        lo, hi = interval(cw, 1.0)     # CatWISE amplitude within 1 sigma (chi2 <= 1)
+        ax.axvspan(lo, hi, color="#1a9641", alpha=0.15, lw=0)
+        ax.axhline(1.0, color="#1a9641", lw=0.8, ls=":")
+        ax.plot(x, cw, color="#1a9641", lw=1.8)
         ax.axhline(l0, color="#c00000", lw=0.9)
         ax.text(45, l0 * 1.15, r"flat $\Lambda$CDM", color="#c00000", fontsize=8, ha="right", va="bottom")
         ax.set_yscale("log"); ax.set_ylim(1e-5, 1e2)
         ax.set_ylabel(r"$\chi^2$ of the CatWISE amplitude")
-        bx.plot(x, g("with_cc_sn", "dchi2_cc_sn"), color="#08306b", lw=1.6)
+        lo2, hi2 = interval(cs, cs.min() + 1.0)   # Delta chi2 <= 1 around the minimum of the chronometers and supernovae
+        bx.axvspan(lo2, hi2, color="#08306b", alpha=0.12, lw=0)
+        bx.axhline(cs.min() + 1.0, color="#08306b", lw=0.8, ls=":")
+        bx.plot(x, cs, color="#08306b", lw=1.6)
+        print(f"CatWISE chi2 <= 1 for theta_obs >= {lo:.2f} deg; CC + SN within 1 of its minimum for {lo2:.2f} to {hi2:.1f} deg (minimum {cs.min():+.2f})")
         bx.axhline(0, color="#c00000", lw=0.9)
         bx.set_ylabel(r"$\chi^2-\chi^2_{\Lambda{\rm CDM}}$ of CC + SN")
         bx.set_xscale("log"); bx.set_xlim(0.1, 45); bx.set_xticks(xticks); bx.set_xticklabels(xlabels); bx.set_xlabel(xlabel)
