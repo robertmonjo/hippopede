@@ -71,10 +71,15 @@ def sector_table(al, ah, t0):
 
 
 def chi2_average(al, ah, t0):
+    return float(sum(chi2_parts(al, ah, t0)))
+
+
+def chi2_parts(al, ah, t0):
+    """Chronometer and supernova chi2 of the history averaged over sectors."""
     E, _ = sector_table(al, ah, t0)
     ok = np.ones_like(ZW, dtype=bool)
     if not np.all(np.isfinite(E[:, ok])) or np.any(E[:, ok] <= 0):
-        return np.inf
+        return np.inf, np.inf
     e_bar = W @ E[:, ok]
     inv = 1.0 / E[:, ok]
     dc = np.concatenate([np.zeros((len(W), 1)), np.cumsum(0.5 * (inv[:, 1:] + inv[:, :-1]) * np.diff(ZW[ok]), axis=1)], axis=1)
@@ -86,7 +91,7 @@ def chi2_average(al, ah, t0):
     m = np.interp(L.Z_SN, ZW[ok], dc_bar)
     amp = (m @ L.CINV_SN @ L.D_SN) / (m @ L.CINV_SN @ m)
     s = L.D_SN - amp * m
-    return float(r @ L.CINV_CC @ r + s @ L.CINV_SN @ s)
+    return float(r @ L.CINV_CC @ r), float(s @ L.CINV_SN @ s)
 
 
 def node_stats(al, ah, t0):
@@ -152,6 +157,7 @@ def main():
         st = node_stats(al, ah, t0)
         out["cases"][case] = {
             "alpha_low": al, "alpha_high": ah, "t0": t0, "chi2": c, "k": k,
+            "chi2_cc": chi2_parts(al, ah, t0)[0], "chi2_sn": chi2_parts(al, ah, t0)[1],
             "dchi2": c - lcdm["chi2"], "dAIC": c - lcdm["chi2"] + 2 * (k - lcdm["k"]),
             "band_S": band_S(al, ah, t0),
             "median_offset_q_sigma": ((st["q"]["median"] - G_MED["q"]) / G_SIG["q"]).tolist(),

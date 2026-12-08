@@ -39,6 +39,7 @@ STEPS = [
     # fits and kinematics
     ["scripts/fit_cc_pantheon.py"],
     ["scripts/fit_sector_average.py"],
+    ["scripts/table_fit_cc_pantheon.py"],
     ["scripts/sector_kinematics.py"],
     ["scripts/sector_kinematics.py", "--from-average-fit"],
     ["scripts/sector_reach.py"],

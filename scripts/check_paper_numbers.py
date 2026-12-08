@@ -8,6 +8,7 @@ printed digit.  Run after the full pipeline (REPRODUCIBILITY.md).  Exit status 1
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -115,6 +116,29 @@ def extended_checks():
         ("predictive chi2 of CatWISE from CC + SN, max", "4.8", max(v["chi2_pred_catwise"] for v in pdc["priors"].values())),
         ("random orientations below, smallest (%)", "7", 100 * min(fbu["free_axis"]["frac_random_below_fixed"], min(r["frac_random_below_minus"] for r in pca["rows"]))),
     ]
+
+
+def accepted(tex):
+    """Manuscript with the tracked changes accepted: deletions removed, additions unwrapped, and table rows left
+    empty by deletions dropped."""
+    def unwrap(s, macro, keep):
+        out, i, tag = [], 0, "\\" + macro + "{"
+        while (j := s.find(tag, i)) >= 0:
+            out.append(s[i:j])
+            k = start = j + len(tag) - 1
+            depth = 0
+            while k < len(s):
+                depth += (s[k] == "{") - (s[k] == "}")
+                k += 1
+                if depth == 0:
+                    break
+            if keep:
+                out.append(s[start + 1:k - 1])
+            i = k
+        out.append(s[i:])
+        return "".join(out)
+    s = unwrap(unwrap(tex, "del", False), "add", True)
+    return "\n".join(l for l in s.split("\n") if not re.fullmatch(r"\s*(&\s*)*\\\\\s*", l))
 
 
 def light_weight_checks():
@@ -283,6 +307,9 @@ def main():
         ("average fit alpha_high", "0.339", high["alpha_high"]),
         ("average fit t0", "2.78", high["t0"]),
         ("average fit dchi2", "0.65", high["dchi2"]),
+        ("Table fit in the paper equals tables/fit_cc_pantheon.tex", "1",
+         float((ROOT / "tables" / "fit_cc_pantheon.tex").read_text(encoding="utf-8").strip()
+               in accepted((ROOT / "main-hippopede-epjc.tex").read_text(encoding="utf-8")))),
         ("average fit dAIC", "2.65", high["dAIC"]),
         ("median q offset, axial alpha (max)", "4.1", -min(axial_avg["median_offset_q_sigma"])),
         ("median q offset, average fit (max)", "2.9", -min(high["median_offset_q_sigma"])),
