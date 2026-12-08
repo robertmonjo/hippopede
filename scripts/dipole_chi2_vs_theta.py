@@ -220,6 +220,9 @@ def main():
         bx.axvspan(lo2, hi2, color="#08306b", alpha=0.12, lw=0)
         bx.axhline(cs.min() + 1.0, color="#08306b", lw=0.8, ls=":")
         bx.plot(x, cs, color="#08306b", lw=1.6)
+        for a_ in (ax, bx):   # minima of both curves, drawn through the two panels
+            a_.axvline(x[int(np.argmin(cw))], color="#1a9641", lw=1.0, ls="--")
+            a_.axvline(x[int(np.argmin(cs))], color="#08306b", lw=1.0, ls="--")
         print(f"CatWISE chi2 <= 1 for theta_obs >= {lo:.2f} deg; CC + SN within 1 of its minimum for {lo2:.2f} to {hi2:.1f} deg (minimum {cs.min():+.2f})")
         bx.axhline(0, color="#c00000", lw=0.9)
         bx.set_ylabel(r"$\chi^2-\chi^2_{\Lambda{\rm CDM}}$ of CC + SN")
