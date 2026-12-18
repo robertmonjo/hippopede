@@ -32,6 +32,7 @@ import likelihood as L  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
 
 SECTORS = [0, 15, 30, 45, 60]
+FIXED_T0_SECTORS = [0, 1, 2, 5, 10, 15, 20, 30, 45, 60]  # projected sectors at the reference t0 (Table 2)
 
 
 def chi2_tot(E_fn):
@@ -84,10 +85,10 @@ def main():
     rows.append(row("hyperconical, alpha(z)", L.e_hyperconical(), 3))
     for projected in (False, True):
         tag = "projected" if projected else "unprojected"
-        for th in SECTORS:
+        for th in (FIXED_T0_SECTORS if projected else SECTORS):
             k = 3 if projected else 2
             rows.append(row(f"{tag} {th}", L.e_sector(th, t0_fig, projected), k, {"theta": th, "t0": t0_fig, "projected": projected}))
-            if th:
+            if th in SECTORS[1:]:
                 t = best_t0(th, projected)
                 rows.append(row(f"{tag} {th} t0 free", L.e_sector(th, t, projected), k + 1,
                                 {"theta": th, "t0": t, "projected": projected}))

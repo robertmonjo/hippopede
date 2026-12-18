@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SECTORS = (0, 15, 30, 45, 60)
+SECTORS = (0, 1, 2, 5, 10, 20, 45, 60)
 
 
 def signed(v):
