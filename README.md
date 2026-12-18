@@ -6,6 +6,8 @@ Scripts and data to reproduce the figures and numerical results in:
 > *Hippopede universe to model sector-dependent acceleration*,
 > in preparation for The European Physical Journal C.
 
+Archived at Zenodo: [10.5281/zenodo.25330327](https://doi.org/10.5281/zenodo.25330327) (all versions).
+
 ## Running
 
 ```
