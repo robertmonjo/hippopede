@@ -1,6 +1,6 @@
 """Joint fit of the light-cone ball model to the chronometers and the unbinned Pantheon+ supernovae.
 
-Model (fit_observer_ball.py, reading (iv) of the paper): an observer in the sector theta_obs receives
+Model (light_cone_ball.py, reading (iv) of the paper): an observer in the sector theta_obs receives
 the average over the ball rho <= rhat(z) around it.  The chronometers see the ball average <E>(z).  Each
 supernova i at redshift z_i in direction n_i has the comoving distance
     D_C,i = <D_C>(z_i) * D_los(z_i, n_i) / <D_los>(z_i),
@@ -35,12 +35,12 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from parameters import P  # noqa: E402
 
-import fit_observer_ball as OB  # noqa: E402
+import light_cone_ball as OB  # noqa: E402
 import likelihood as L  # noqa: E402
 import pantheon_catwise_axis as PCA  # noqa: E402
 import pantheon_offaxis_direction as T  # noqa: E402
 
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 A_GRID = np.round(np.arange(P["BALL_ALPHA_GRID"]["start"], P["BALL_ALPHA_GRID"]["stop"], P["BALL_ALPHA_GRID"]["step"]), 3)
 T_GRID = np.round(np.geomspace(P["BALL_T0_GRID"]["start"], P["BALL_T0_GRID"]["stop"], P["BALL_T0_GRID"]["num"]), 4)
 TH_GRID = np.array(P["BALL_THETA_GRID_DEG"])
@@ -62,7 +62,7 @@ def sn():
 
 
 def los_table(ah, t0):
-    """Sector table of fit_observer_ball on the grid of pantheon_offaxis_direction (TH_TAB x Z_TAB)."""
+    """Sector table of light_cone_ball on the grid of pantheon_offaxis_direction (TH_TAB x Z_TAB)."""
     E, _, _ = OB.sector_table(ah, t0)
     th = np.clip(T.TH_TAB, OB.THETA[0], OB.THETA[-1])
     rows = np.array([np.interp(th, OB.THETA, E[:, j]) for j in range(E.shape[1])]).T     # TH_TAB x ZW

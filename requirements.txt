@@ -5,3 +5,4 @@ astropy>=6
 astropy-healpix
 mpmath
 healpy
+Pillow

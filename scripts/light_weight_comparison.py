@@ -1,7 +1,7 @@
 """Average over the light cone with equal weights and with the light weights of the sectors (Table light).
 
 For each weight of the sectors, equal or sector_geometry.light_weight with W = 1 - zeta (linear) or W = 1 - sqrt(zeta)
-(sqrt), the model of reading (iv) (fit_observer_ball.py, fit_ball_unbinned.py) is evaluated on a grid of
+(sqrt), the model of reading (iv) (light_cone_ball.py, fit_ball_unbinned.py) is evaluated on a grid of
 (alpha_high, t0, theta_obs) and its minima are refined with Nelder-Mead.  The projected axis points along the CatWISE
 excess where the count dipole of the model is positive and opposite to it where it is negative
 (quasar_dipole_fit.dipole, x = 1.7, p(z) of CatWISE).  The rows are
@@ -58,7 +58,7 @@ if ARGS is not None and ARGS.weight:
 
 sys.path.insert(0, str(SCRIPT_DIR))
 import fit_ball_unbinned as F  # noqa: E402
-import fit_observer_ball as OB  # noqa: E402
+import light_cone_ball as OB  # noqa: E402
 import pantheon_offaxis_direction as T  # noqa: E402
 import quasar_dipole_fit as Q  # noqa: E402
 from scipy.optimize import minimize  # noqa: E402

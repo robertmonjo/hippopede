@@ -31,10 +31,10 @@ def source_sector_deg(theta_obs_deg, rhat, cospsi):
     return 0.5 * np.degrees(np.arccos(np.clip(c, -1.0, 1.0)))
 
 
-# Largest sector angle used in the analysis.  At the reference t0 = 2.6 the observed redshift reach
-# of a projected sector (sector_reach.py) is z = 2.35 at theta = 60 deg, 2.07 at 70 deg, 1.97 at
-# 75 deg and 1.87 at 85 deg: the sectors up to 70 deg are those whose history covers z <= 2, the
-# range of the data and of Fig. 2.  The environment variable HIPPOPEDE_THETA_MAX_DEG replaces it; with
+# Largest sector angle used in the analysis.  At the reference point (reference_point.py) the observed
+# redshift reach of a projected sector (sector_reach.py) is z = 2.44 at theta = 60 deg, 2.16 at 70 deg,
+# 2.06 at 75 deg and 1.96 at 85 deg: 70 deg keeps a margin over z = 1.97, the highest redshift of the
+# data.  The environment variable HIPPOPEDE_THETA_MAX_DEG replaces it; with
 # 90 the whole lobe is tabulated and a model is limited only by the reach of each sector (the tables are
 # NaN beyond it), as in the overview map of plot_ball_zoom_unbinned.py.
 THETA_MAX_DEG = float(os.environ.get("HIPPOPEDE_THETA_MAX_DEG", "70"))

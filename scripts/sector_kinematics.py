@@ -1,6 +1,6 @@
 """Kinematic numbers of the hippopede sectors, each taken as an independent history.
 
-At the reference t0 (json/t0_summary.json) and for theta = 0, 15, 30, 45, 60 deg:
+At the reference point (json/reference_point.json, reference_point.py) and for theta = 0, 15, 30, 45, 60 deg:
   * q0 of the centred history, unprojected and projected with the running index;
   * transition redshifts of the projected histories (sign change of q for 0 < z < 2);
   * maximum redshift of the unprojected branches;
@@ -8,9 +8,9 @@ At the reference t0 (json/t0_summary.json) and for theta = 0, 15, 30, 45, 60 deg
     the sign of q, with no asymptotic expansion);
   * spread of the projected E(z) across sectors, (max - min)/mean, at z = 0.1, 0.5, 1;
 and the sector of a source at redshift z for an observer on the axis, theta = rhat(z)/2
-(sector_geometry.py).  Writes json/sector_kinematics.json.  With --from-average-fit, t0 and
-alpha_high are those of the fit to the sector-averaged history (fit_sector_average.py), and the
-output is json/sector_kinematics_sector_average_alpha.json.
+(sector_geometry.py).  The projection uses the alpha_high of the reference point, and the output is
+json/sector_kinematics.json.  With --axial-alpha it uses instead the alpha_high fitted to the axial sector
+(fit_alpha_high.py), at the same t0, and the output is json/sector_kinematics_axial_alpha.json.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 import hippopede_model as HM  # noqa: E402
+import reference_point as R  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
 import sector_geometry as G  # noqa: E402
 
@@ -35,14 +36,12 @@ SECTORS = [0, 15, 30, 45, 60]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--from-average-fit", action="store_true")
+    ap.add_argument("--axial-alpha", action="store_true", help="alpha_high fitted to the axial sector (fit_alpha_high.py)")
     args = ap.parse_args()
-    if args.from_average_fit:
-        fit = json.loads((ROOT / "json" / "fit_sector_average.json").read_text())["cases"]["high"]
-        t0, ah, name = fit["t0"], fit["alpha_high"], "sector_kinematics_sector_average_alpha.json"
-    else:
-        t0 = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
-        ah, name = PH.load_alpha_high(), "sector_kinematics.json"
+    t0, _, ah = R.load()
+    name = "sector_kinematics.json"
+    if args.axial_alpha:
+        ah, name = PH.load_alpha_high(), "sector_kinematics_axial_alpha.json"
     zw = HM.Z_WORK
     rows, E = [], {}
     for th in SECTORS:

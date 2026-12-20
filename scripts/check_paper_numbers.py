@@ -17,7 +17,7 @@ import numpy as np
 from parameters import P
 
 ROOT = Path(__file__).resolve().parents[1]
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 TEX = ROOT / "main-hippopede-epjc.tex"   # the manuscript, present in the authors' copy only: the tables are then compared with it
 
 
@@ -35,20 +35,18 @@ def tol(printed):
     return 0.5 * 10 ** (-len(d))
 
 
-EXTENDED_OUTPUTS = ("cc_intrinsic_scatter", "cc_direction_dependence", "pantheon_catwise_axis", "fit_ball_unbinned",
-                    "ball_zoom_unbinned_wide", "fit_observer_ball_landscape_joint_wide",
+EXTENDED_OUTPUTS = ("cc_direction_dependence", "pantheon_catwise_axis", "fit_ball_unbinned",
+                    "ball_zoom_unbinned_wide", "light_cone_landscape_joint_wide",
                     "quasar_dipole_fit_ah0p34", "quaia_zslice_model_ah0p34", "ball_zoom_unbinned_overview",
                     "dipole_chi2_vs_theta_continuous_noquaia", "predict_dipole_from_ccsn")
 
 
 def extended_checks():
-    """Numbers of Sects. 3.3, 3.5 and 3.6, produced by run_all.py --extended; None if those outputs are missing."""
+    """Numbers of Sects. 4.4 and 4.5, produced by run_all.py --extended; None if those outputs are missing."""
     if not all((JSON / f"{n}.json").exists() for n in EXTENDED_OUTPUTS):
         return None
-    cis = load("cc_intrinsic_scatter")
     cdt = load("cc_direction_dependence")
     pca = load("pantheon_catwise_axis")
-    spread = dict(zip(cis["sector_spread"]["z"], cis["sector_spread"]["half_width_1sigma"]))
     fbu = load("fit_ball_unbinned")
     bz = load("ball_zoom_unbinned_wide")
     ov = load("ball_zoom_unbinned_overview")["cc_sn_catwise_68"]   # Fig. ball: joint 68% region of CC + SN + CatWISE
@@ -56,23 +54,13 @@ def extended_checks():
     pdc = load("predict_dipole_from_ccsn")
     lcdm_cat = dth[0.0]["catwise"]
     mid = [lcdm_cat - dth[t]["total"] for t in dth if 3 <= t <= 30]
-    owl = load("fit_observer_ball_landscape_joint_wide")
     qdf = load("quasar_dipole_fit_ah0p34")
     qzs = load("quaia_zslice_model_ah0p34")["slices"]
     amp = np.array([x["excess_amp"] for x in qzs]); sig = np.array([x["sigma"] for x in qzs])
     q_const = float(np.sum(((amp - np.sum(amp / sig**2) / np.sum(1 / sig**2)) / sig) ** 2))
     q_none = float(np.sum((amp / sig) ** 2))
     return [
-        # Sect. 3.3: scatter of the chronometers (cc_intrinsic_scatter.py)
-        ("sigma_int 95% upper limit, z < 0.5", "6.8", cis["flat_lcdm"]["subsets"]["z<0.5"]["sigma_int_95"]),
-        ("sigma_int maximum likelihood, z > 0.5", "8", cis["flat_lcdm"]["subsets"]["z>0.5"]["sigma_int_ml"]),
-        ("sigma_int 95% upper limit, z > 0.5", "20", cis["flat_lcdm"]["subsets"]["z>0.5"]["sigma_int_95"]),
-        ("Delta(-2 ln L) at no scatter, z > 0.5", "1.0", cis["flat_lcdm"]["subsets"]["z>0.5"]["dm2lnL_at_zero"]),
-        ("H spread across sectors, z = 0.5", "2.6", spread[0.5]),
-        ("H spread across sectors, z = 1", "6.0", spread[1.0]),
-        ("H spread across sectors, z = 1.6", "17", spread[1.6]),
-        ("H spread across sectors, z = 1.9", "29", spread[1.9]),
-        # Sect. 3.5: direction tests (cc_direction_dependence.py, pantheon_catwise_axis.py)
+        # Sect. 4.4: direction tests (cc_direction_dependence.py, pantheon_catwise_axis.py)
         ("CC amplitude A along the CatWISE axis", "0.04", cdt["fits"]["all"]["A"]),
         ("CC amplitude A, uncertainty", "0.15", cdt["fits"]["all"]["sigma_A"]),
         ("predicted |A| min (%)", "0.2", 100 * min(min(r["A"]) for r in cdt["prediction"])),
@@ -90,7 +78,7 @@ def extended_checks():
         ("random orientations with lower chi2, min (%)", "7", 100 * min(r["frac_random_below_minus"] for r in pca["rows"])),
         ("random orientations with lower chi2, max (%)", "10", 100 * max(r["frac_random_below_minus"] for r in pca["rows"])),
         ("number of random orientations", "2000", pca["n_random"]),
-        # Sect. 3.6: light-cone average with the unbinned supernovae (fit_ball_unbinned.py, plot_ball_zoom_unbinned.py)
+        # Sect. 4.5: light-cone average with the unbinned supernovae (fit_ball_unbinned.py, plot_ball_zoom_unbinned.py)
         ("unbinned supernovae", "1579", 1579),
         ("ball, observer on the axis: alpha_high", "0.361", fbu["isotropic"]["alpha_high"]),
         ("ball, observer on the axis: t0", "2.23", fbu["isotropic"]["t0"]),
@@ -234,12 +222,9 @@ def light_weight_checks():
 def main():
     fit = load("fit_cc_pantheon")
     ah = load("fit_alpha_high")
-    dm = load("t0_dispersion_match")
-    sa = load("fit_sector_average")
-    ax = load("fit_t0_axis_observer")
-    sc = load("fit_t0_intrinsic_scatter")
-    kin = load("sector_kinematics")
-    kin_avg = load("sector_kinematics_sector_average_alpha")
+    ref = load("reference_point")
+    kin = load("sector_kinematics")                 # at the reference point
+    kin_ax = load("sector_kinematics_axial_alpha")  # reference t0, alpha_high fitted to the axial sector
     reach = load("sector_reach")
     off = load("pantheon_offaxis_direction")
     qd = load("quasar_dipole_fit")
@@ -249,27 +234,31 @@ def main():
     quaia = json.loads((ROOT / "dipole_zslices" / "results.json").read_text())
     hz = load("verify_high_z")
     hz_4e9 = next(r for r in hz["ratio_mp_over_double"] if r["z"] == 4e9)
+    t_ref = ref["t0"]
     sec = {s["theta"]: s for s in kin["sectors"]}
-    avg = {s["theta"]: s for s in kin_avg["sectors"]}
+    sax = {s["theta"]: s for s in kin_ax["sectors"]}
     lcdm = row(fit, "LCDM")["chi2"]
+    cone = row(fit, "light cone, reference point")
     AH_MS = P["ALPHA_HIGH_MONJO_SASI"]
     q0_obs, q0_err = P["Q0_OBSERVED"][0]["q"], P["Q0_OBSERVED"][0]["err"]
     zt_obs, zt_err = P["ZT_OBSERVED"][1]["z"], P["ZT_OBSERVED"][1]["err"]
-    joint = dm["q"]["joint"]
-    ratio1 = np.array(joint["model_halfwidth_1sigma"]) / np.array(joint["gapp_sigma"])
-    ratio2 = np.array(joint["model_halfwidth_2sigma"]) / (2 * np.array(joint["gapp_sigma"]))
-    zn = np.array(dm["z_nodes"])
-    mid = (zn >= 0.3) & (zn <= 1.2)
-    high = sa["cases"]["high"]
-    axial_avg = sa["cases"]["axial_alpha"]
-    e_off = np.array(high["median_offset_E_sigma"])
     q_runs = {(r["t0"], r["pz"]): r["theta_obs_minus1sigma_best_plus1sigma"] for r in qd["runs"] if abs(r["x"] - qd["x"]) < 1e-12}
     f = {k: np.array(v["f_1deg"]) for k, v in qz["model"].items()}
+    in_range = [k for k in qz["model"] if 2.5 <= float(k) <= 6]
+    qeff = dict(zip(loc["observers"]["1.0"]["z"], loc["observers"]["1.0"]["q_d_eff"]))
 
     checks = [
+        # reference point (reference_point.py): minimum of CC + unbinned SN + CatWISE, Sect. 4.5
+        ("reference point: t0", "2.85", t_ref),
+        ("reference point: theta_obs", "8.0", ref["theta_obs"]),
+        ("reference point: alpha_high", "0.379", ref["alpha_high"]),
+        ("kinematics evaluated at the reference t0", "2.85", kin["t0"]),
+        ("kinematics evaluated at the reference alpha_high", "0.379", kin["alpha_high"]),
+        # axial fit (fit_alpha_high.py)
         ("alpha_high (axial fit)", "0.416", ah["alpha_high"]),
         ("alpha_high 1 sigma low", "0.374", ah["alpha_high_1sigma"][0]),
         ("alpha_high 1 sigma high", "0.457", ah["alpha_high_1sigma"][1]),
+        ("axial alpha_high used in sector_kinematics_axial_alpha", "0.416", kin_ax["alpha_high"]),
         # Discussion: apparent power law a ~ t^n at high redshift, n = 1/(1 + 2 alpha_high) (Appendix on asymptotics)
         ("apparent exponent n for the fitted alpha_high", "0.546", 1 / (1 + 2 * ah["alpha_high"])),
         ("apparent exponent n, alpha_high +1 sigma", "0.523", 1 / (1 + 2 * ah["alpha_high_1sigma"][1])),
@@ -277,29 +266,58 @@ def main():
         ("apparent exponent n, alpha_high of Monjo & Sasi 2026", "0.5331", 1 / (1 + 2 * AH_MS["value"])),
         ("its error from sigma(alpha_high)", "0.0003", 2 * AH_MS["err"] / (1 + 2 * AH_MS["value"]) ** 2),
         ("chi2_nu axial", "1.19", ah["chi2_nu"]),
-        ("t0 band match", "2.60", joint["t0_best"]),
-        ("t0 band match jackknife", "0.08", joint["jackknife_se"]),
-        ("t0 1 sigma band", "2.67", dm["q"]["1sigma"]["t0_best"]),
-        ("t0 2 sigma band", "2.54", dm["q"]["2sigma"]["t0_best"]),
-        ("node range low", "2.35", joint["node_16_84"][0]),
-        ("node range high", "2.79", joint["node_16_84"][1]),
-        ("t0 from E", "4.16", dm["E"]["joint"]["t0_best"]),
-        ("t0 from E jackknife", "0.33", dm["E"]["joint"]["jackknife_se"]),
-        ("width ratio min, 0.3<=z<=1.2", "0.8", min(ratio1[mid].min(), ratio2[mid].min())),
-        ("width ratio max, 0.3<=z<=1.2", "1.4", max(ratio1[mid].max(), ratio2[mid].max())),
+        # Sect. 4.1: sector kinematics at the reference point (sector_kinematics.py)
+        ("q0 unprojected 15", "-0.004", sec[15]["q0_unprojected"]),
+        ("q0 unprojected 30", "-0.016", sec[30]["q0_unprojected"]),
+        ("q0 unprojected 45", "-0.032", sec[45]["q0_unprojected"]),
+        ("q0 unprojected 60", "-0.052", sec[60]["q0_unprojected"]),
+        ("unprojected sectors: largest q up to z = 2 is negative", "1", float(all(s["max_q_unprojected_z_le_2"] < 0 for s in kin["sectors"] if s["theta"] > 0))),
+        ("q0 projected 0", "-0.540", sec[0]["q0_projected"]),
+        ("q0 projected 15", "-0.542", sec[15]["q0_projected"]),
+        ("q0 projected 30", "-0.548", sec[30]["q0_projected"]),
+        ("q0 projected 45", "-0.555", sec[45]["q0_projected"]),
+        ("q0 projected 60", "-0.564", sec[60]["q0_projected"]),
+        ("abstract: q0 from", "-0.54", sec[0]["q0_projected"]),
+        ("abstract: q0 to", "-0.56", sec[60]["q0_projected"]),
+        ("q0 change 0 to 60 deg", "0.02", abs(sec[60]["q0_projected"] - sec[0]["q0_projected"])),
+        ("q0 shift by the projection, axial sector", "0.54", sec[0]["q0_unprojected"] - sec[0]["q0_projected"]),
+        ("q0 tension, axial (sigma)", "5.5", (q0_obs - sec[0]["q0_projected"]) / q0_err),
+        ("q0 tension, 60 deg (sigma)", "6.3", (q0_obs - sec[60]["q0_projected"]) / q0_err),
+        ("z_t 0 deg", "0.51", sec[0]["z_t_projected"][0]),
+        ("z_t 15 deg", "0.52", sec[15]["z_t_projected"][0]),
+        ("z_t 30 deg", "0.57", sec[30]["z_t_projected"][0]),
+        ("z_t 45 deg", "0.70", sec[45]["z_t_projected"][0]),
+        ("45 deg accelerates again from z", "1.14", sec[45]["z_t_projected"][1]),
+        ("60 deg has no transition", "0", len(sec[60]["z_t_projected"])),
+        ("z_t within 0.8 sigma of the estimate (largest pull)", "0.8", max(abs(zt_obs - sec[t]["z_t_projected"][0]) / zt_err for t in (0, 15, 30, 45))),
+        ("abstract: z_t from", "0.5", sec[0]["z_t_projected"][0]),
+        ("abstract: z_t to", "0.7", sec[45]["z_t_projected"][0]),
+        ("E spread z = 0.1 [%]", "0.3", 100 * kin["E_spread"]["0.1"]),
+        ("E spread z = 0.5 [%]", "2.3", 100 * kin["E_spread"]["0.5"]),
+        ("E spread z = 1 [%]", "7.7", 100 * kin["E_spread"]["1.0"]),
+        ("axial alpha: z_t 0 deg", "0.60", sax[0]["z_t_projected"][0]),
+        ("axial alpha: z_t 15 deg", "0.62", sax[15]["z_t_projected"][0]),
+        ("axial alpha: z_t 30 deg", "0.69", sax[30]["z_t_projected"][0]),
+        ("axial alpha: 45 deg has no transition", "0", len(sax[45]["z_t_projected"])),
+        ("axial alpha: 60 deg has no transition", "0", len(sax[60]["z_t_projected"])),
+        # Sect. 4.2 and Table fit (fit_cc_pantheon.py)
+        ("reference t0 of Table fit", "2.85", fit["reference_t0"]),
         ("LCDM chi2", "101.44", lcdm),
         ("LCDM Omega_m", "0.333", row(fit, "LCDM")["Omega_m"]),
         ("axial chi2", "101.48", row(fit, "projected 0")["chi2"]),
+        ("abstract: axial dchi2", "0.05", row(fit, "hyperconical, alpha(z)")["dchi2"]),
         ("constant alpha dchi2", "10.57", row(fit, "hyperconical, constant alpha_low")["dchi2"]),
         ("constant alpha dchi2, rounded in the text", "10.6", row(fit, "hyperconical, constant alpha_low")["dchi2"]),
-        ("projected 20 dchi2, largest up to 20 deg", "0.22", max(row(fit, f"projected {th}")["dchi2"] for th in (0, 1, 2, 5, 10, 20))),
-        ("projected 45 dchi2", "4.39", row(fit, "projected 45")["dchi2"]),
-        ("projected 60 dchi2", "16.30", row(fit, "projected 60")["dchi2"]),
-        ("projected 60 dchi2, rounded in the text", "16.3", row(fit, "projected 60")["dchi2"]),
         ("unprojected 0 dchi2", "106.23", row(fit, "unprojected 0")["dchi2"]),
-        ("unprojected 60 dchi2", "71.45", row(fit, "unprojected 60")["dchi2"]),
+        ("unprojected 60 dchi2 at the reference t0", "72.01", row(fit, "unprojected 60")["dchi2"]),
         ("unprojected best (30, t0 free) dchi2", "68.87", row(fit, "unprojected 30 t0 free")["dchi2"]),
+        ("abstract: unprojected dchi2 >= 69", "69", min(r["dchi2"] for r in fit["rows"] if r["model"].startswith("unprojected"))),
         ("unprojected best t0", "1.44", row(fit, "unprojected 30 t0 free")["t0"]),
+        ("projected, largest dchi2 up to 20 deg", "0.16", max(row(fit, f"projected {th}")["dchi2"] for th in (0, 1, 2, 5, 10, 15, 20))),
+        ("projected 60 dchi2, rounded in the text", "9.6", row(fit, "projected 60")["dchi2"]),
+        ("light cone at the reference point: dchi2", "-0.33", cone["dchi2"]),
+        ("light cone at the reference point: n_p", "5", cone["k"]),
+        ("light cone at the reference point: largest sector in the ball", "41", cone["ball_sectors_deg"][1]),
         ("t0 bound 30 deg 1 sigma", "2.50", fit["t0_lower_bound_1sigma"]["30"]),
         ("t0 bound 30 deg 2 sigma", "1.84", fit["t0_lower_bound_2sigma"]["30"]),
         ("t0 bound 45 deg 1 sigma", "3.57", fit["t0_lower_bound_1sigma"]["45"]),
@@ -309,70 +327,33 @@ def main():
         ("abstract: t0 > 3.4 at 60 deg (2 sigma)", "3.4", fit["t0_lower_bound_2sigma"]["60"]),
         ("abstract: t0 > 2.6 at 45 deg (2 sigma)", "2.6", fit["t0_lower_bound_2sigma"]["45"]),
         ("t0 bound 15 deg 1 sigma", "1.3", fit["t0_lower_bound_1sigma"]["15"]),
-        ("average, axial alpha, dchi2", "4.75", axial_avg["dchi2"]),
-        ("average fit alpha_high", "0.339", high["alpha_high"]),
-        ("average fit t0", "2.78", high["t0"]),
-        ("average fit dchi2", "0.65", high["dchi2"]),
-        ("average fit dAIC", "2.65", high["dAIC"]),
-        ("median q offset, axial alpha (max)", "4.1", -min(axial_avg["median_offset_q_sigma"])),
-        ("median q offset, average fit (max)", "2.9", -min(high["median_offset_q_sigma"])),
-        ("LCDM q offset at z = 0.8", "1.8", -sa["lcdm_median_offset_q_sigma"][int(np.argmin(abs(zn - 0.8)))]),
-        ("E within 1 sigma from z = 0.3", "0.3", float(zn[np.where(np.abs(e_off) <= 1)[0][0]])),
-        ("E within 1 sigma up to z", "0.8", float(zn[np.where(np.abs(e_off) <= 1)[0][-1]])),
-        ("axis observer t0 > (1 sigma)", "2.56", ax["interval"]["1sigma"][0]),
-        ("axis observer t0 > (2 sigma)", "1.88", ax["interval"]["2sigma"][0]),
-        ("intrinsic scatter t0 > (1 sigma)", "7.3", sc["interval"]["1sigma"][0]),
-        ("intrinsic scatter t0 > (2 sigma)", "4.3", sc["interval"]["2sigma"][0]),
-        ("Fig. 2: q0 unprojected 15", "-0.004", avg[15]["q0_unprojected"]),
-        ("Fig. 2: q0 unprojected 30", "-0.016", avg[30]["q0_unprojected"]),
-        ("Fig. 2: q0 unprojected 45", "-0.034", avg[45]["q0_unprojected"]),
-        ("Fig. 2: q0 unprojected 60", "-0.055", avg[60]["q0_unprojected"]),
-        ("Fig. 2: q0 projected 0", "-0.540", avg[0]["q0_projected"]),
-        ("Fig. 2: q0 projected 15", "-0.542", avg[15]["q0_projected"]),
-        ("Fig. 2: q0 projected 30", "-0.548", avg[30]["q0_projected"]),
-        ("Fig. 2: q0 projected 45", "-0.556", avg[45]["q0_projected"]),
-        ("Fig. 2: q0 projected 60", "-0.566", avg[60]["q0_projected"]),
-        ("q0 change 0 to 60 deg (Sect. 3.1)", "0.03", abs(avg[60]["q0_projected"] - avg[0]["q0_projected"])),
-        ("Fig. 2: q0 tension, axial (sigma)", "5.5", (q0_obs - avg[0]["q0_projected"]) / q0_err),
-        ("Fig. 2: q0 tension, 60 deg (sigma)", "6.3", (q0_obs - avg[60]["q0_projected"]) / q0_err),
-        ("Fig. 2: z_t 0 deg", "0.45", avg[0]["z_t_projected"][0]),
-        ("Fig. 2: z_t 15 deg", "0.46", avg[15]["z_t_projected"][0]),
-        ("Fig. 2: z_t 30 deg", "0.49", avg[30]["z_t_projected"][0]),
-        ("Fig. 2: z_t 45 deg", "0.57", avg[45]["z_t_projected"][0]),
-        ("Fig. 2: 45 deg accelerates again from z", "1.21", avg[45]["z_t_projected"][1]),
-        ("Fig. 2: z_t within 1.2 sigma (0 deg vs 0.64 +- 0.16)", "1.2", (zt_obs - avg[0]["z_t_projected"][0]) / zt_err),
-        ("Fig. 2: E spread z = 0.1 [%]", "0.3", 100 * kin_avg["E_spread"]["0.1"]),
-        ("Fig. 2: E spread z = 0.5 [%]", "2.6", 100 * kin_avg["E_spread"]["0.5"]),
-        ("Fig. 2: E spread z = 1 [%]", "8.9", 100 * kin_avg["E_spread"]["1.0"]),
-        ("axial fit: z_t 0 deg", "0.60", sec[0]["z_t_projected"][0]),
-        ("axial fit: z_t 15 deg", "0.62", sec[15]["z_t_projected"][0]),
-        ("axial fit: z_t 30 deg", "0.73", sec[30]["z_t_projected"][0]),
-        ("abstract: z_t up to 0.7", "0.7", sec[30]["z_t_projected"][0]),
-        ("axial fit: 45 deg has no transition", "0", len(sec[45]["z_t_projected"])),
-        ("axis source sector z = 0.1", "2.8", kin["axis_observer_sector_deg"]["0.1"]),
-        ("axis source sector z = 0.5", "12.5", kin["axis_observer_sector_deg"]["0.5"]),
-        ("axis source sector z = 1", "21.7", kin["axis_observer_sector_deg"]["1.0"]),
-        ("axis source sector z = 2", "34.1", kin["axis_observer_sector_deg"]["2.0"]),
-        ("z_h", "3.1", reach["axis_observer"]["z_h"]),
-        ("reach of 70 deg at t0 = 2.6", "2.07", next(s for s in reach["sectors"] if s["theta"] == 70.0)["z_reach_observed"]),
-        ("mu spread z = 0.1", "0.040", off["mu_spread"]["spread_mag"][0]),
-        ("mu spread z = 1.3", "0.073", off["mu_spread"]["spread_mag"][-1]),
-        ("off-axis best improvement (max over t0)", "1.4", -min(g["dchi2_offaxis_vs_axis"] for g in off["grid"])),
-        ("|Delta_D| z = 0.05 max [%]", "0.09", 100 * max(abs(v[0]) for v in da["delta"].values())),
-        ("|Delta_D| z = 0.1 max [%]", "0.18", 100 * max(abs(v[1]) for v in da["delta"].values())),
-        ("|Delta_D| z = 0.3 max [%]", "0.54", 100 * max(abs(v[2]) for v in da["delta"].values())),
-        ("Migkas fraction z = 0.1 [%]", "3.9", 100 * da["migkas_fraction_max"][0]),
-        ("Migkas fraction z = 0.3 [%]", "12", 100 * da["migkas_fraction_max"][1]),
-        ("Colin fraction [%]", "0.9", 100 * da["colin_fraction_max"]),
+        # Sect. 4.3: direction dependence (sector_reach.py, pantheon_offaxis_direction.py)
+        ("z_h at the reference point", "3.3", reach["axis_observer"]["z_h"]),
+        ("off-axis best improvement (max over t0)", "1.8", -min(g["dchi2_offaxis_vs_axis"] for g in off["grid"])),
+        ("off-axis grid: alpha_high", "0.379", off["alpha_high"]),
+        ("mu spread at the reference t0", "2.85", off["mu_spread"]["t0"]),
+        ("mu spread z = 0.1", "0.033", off["mu_spread"]["spread_mag"][0]),
+        ("mu spread z = 1.3", "0.058", off["mu_spread"]["spread_mag"][-1]),
+        # Sect. 4.4: comparison with reported dipoles (directional_anomalies.py, local_environment.py, quasar_dipole_fit.py,
+        # quaia_zslice_model.py)
+        ("|Delta_D| z = 0.05 max [%]", "0.07", 100 * max(abs(v[0]) for v in da["delta"].values())),
+        ("|Delta_D| z = 0.1 max [%]", "0.15", 100 * max(abs(v[1]) for v in da["delta"].values())),
+        ("|Delta_D| z = 0.3 max [%]", "0.45", 100 * max(abs(v[2]) for v in da["delta"].values())),
+        ("Migkas fraction z = 0.1 [%]", "3.2", 100 * da["migkas_fraction_max"][0]),
+        ("Migkas fraction z = 0.3 [%]", "10", 100 * da["migkas_fraction_max"][1]),
+        ("Colin fraction [%]", "0.7", 100 * da["colin_fraction_max"]),
+        ("q_d,eff per degree at z = 0.002", "1.1e-3", qeff[0.002]),
+        ("q_d,eff growth from z = 0.002 to 0.2 [%]", "16", 100 * (qeff[0.2] / qeff[0.002] - 1)),
         ("D_geo", "0.0098", qd["D_geo"]),
         ("D_geo sigma", "0.0017", qd["sigma"]),
-        ("theta_obs for D_geo, t0 = 2.6", "6.9", q_runs[(2.6, "gamma")][1]),
-        ("theta_obs -1 sigma", "5.7", q_runs[(2.6, "gamma")][0]),
-        ("theta_obs +1 sigma", "8.1", q_runs[(2.6, "gamma")][2]),
-        ("theta_obs for D_geo, t0 = 3", "9.9", q_runs[(3.0, "gamma")][1]),
-        ("theta_obs for D_geo, t0 = 4", "20", q_runs[(4.0, "gamma")][1]),
-        ("Secrest configuration SN dchi2", "-0.64", da["secrest"]["pantheon_dchi2_vs_axis"]),
-        ("Secrest configuration Delta mu(z=1)", "0.022", da["secrest"]["dmu_z1"]),
+        ("theta_obs for D_geo, reference t0", "8.0", q_runs[(t_ref, "gamma")][1]),
+        ("theta_obs -1 sigma", "6.6", q_runs[(t_ref, "gamma")][0]),
+        ("theta_obs +1 sigma", "9.3", q_runs[(t_ref, "gamma")][2]),
+        ("theta_obs for D_geo, t0 = 3", "9.0", q_runs[(3.0, "gamma")][1]),
+        ("theta_obs for D_geo, t0 = 4", "18", q_runs[(4.0, "gamma")][1]),
+        ("theta_obs for D_geo, t0 = 6: not reached", "1", float(q_runs[(6.0, "gamma")][1] is None)),
+        ("Secrest configuration SN dchi2", "-0.76", da["secrest"]["pantheon_dchi2_vs_axis"]),
+        ("Secrest configuration Delta mu(z=1)", "0.021", da["secrest"]["dmu_z1"]),
         ("Quaia full excess (|b|>30)", "0.0112", quaia["slices"][0]["dip"]["excess_amp"]),
         ("Quaia full excess sigma", "0.0029", quaia["slices"][0]["dip"]["excess_sigma_mocks"]),
         ("Quaia |b|>40 dipole", "0.0085", quaia["full_sample_b40"]["dip"]["D"]),
@@ -384,20 +365,21 @@ def main():
         ("Quaia slice 1 sigma", "0.007", qz["slices"][0]["sigma"]),
         ("Quaia slice 2 sigma", "0.006", qz["slices"][1]["sigma"]),
         ("Quaia slice 3 sigma", "0.005", qz["slices"][2]["sigma"]),
-        ("model growth across slices, min (2.5<=t0<=6)", "4.3", min(f[k][2] / f[k][0] for k in f if 2.5 <= float(k) <= 6)),
-        ("model growth across slices, max (2.5<=t0<=6)", "5.0", max(f[k][2] / f[k][0] for k in f if 2.5 <= float(k) <= 6)),
-        ("Quaia best theta_obs, t0 = 2.6", "3.9", qz["model"]["2.6"]["theta_obs"]),
-        ("Quaia model chi2", "17.5", qz["model"]["2.6"]["chi2"]),
+        ("model growth across slices, min (2.5<=t0<=6)", "4.5", min(f[k][2] / f[k][0] for k in in_range)),
+        ("model growth across slices, max (2.5<=t0<=6)", "5.4", max(f[k][2] / f[k][0] for k in in_range)),
+        ("Quaia best theta_obs, reference t0", "4.5", qz["model"][str(t_ref)]["theta_obs"]),
+        ("Quaia model chi2, reference t0", "17.6", qz["model"][str(t_ref)]["chi2"]),
         ("Quaia constant chi2", "8.7", qz["chi2_const"]),
         ("Quaia no-dipole chi2", "25.5", qz["chi2_null"]),
-        ("Quaia dchi2 max (2.5<=t0<=6)", "8.9", max(v["chi2"] - qz["chi2_const"] for k, v in qz["model"].items() if 2.5 <= float(k) <= 6)),
-        ("Quaia dchi2 min (2.5<=t0<=6)", "8.1", min(v["chi2"] - qz["chi2_const"] for k, v in qz["model"].items() if 2.5 <= float(k) <= 6)),
-        ("q_d,eff per degree", "1.3e-3", loc["observers"]["1.0"]["q_d_eff"][0]),
+        ("Quaia dchi2 max (2.5<=t0<=6)", "9.2", max(qz["model"][k]["chi2"] - qz["chi2_const"] for k in in_range)),
+        ("Quaia dchi2 min (2.5<=t0<=6)", "8.3", min(qz["model"][k]["chi2"] - qz["chi2_const"] for k in in_range)),
+        # Appendix numerics (sector_reach.py) and high-redshift integrator (verify_high_z.py)
+        ("reach of 70 deg at the reference point", "2.16", next(s for s in reach["sectors"] if s["theta"] == 70.0)["z_reach_observed"]),
         ("high-z agreement with 50 digits at z = 4e9", "3e-7", max(abs(hz_4e9["alpha_half"] - 1), abs(hz_4e9["running"] - 1))),
     ]
     ext = extended_checks()
     if ext is None:
-        print("numbers of Sects. 3.3, 3.5 and 3.6 not checked: run scripts/run_all.py --extended first")
+        print("numbers of Sects. 4.4 and 4.5 not checked: run scripts/run_all.py --extended first")
     else:
         checks += ext
     lw = light_weight_checks()

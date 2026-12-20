@@ -6,12 +6,14 @@ likelihood.py (H0 and the SN amplitude minimised analytically; full SN covarianc
 band of Fig. 2 is a reconstruction from these same data and is not fitted.
 
 Models: flat LCDM (Omega_m free); projected hyperconical history with constant alpha = alpha_low
-and with alpha(z); sectors at the reference t0 (json/t0_summary.json, 'figure_t0') and with
-t0 free.  For each projected oblique sector the lower bounds on t0 at Delta chi2 = 1 and 4
+and with alpha(z); sectors at the t0 of the reference point (reference_point.py) and with t0 free; and the
+average over the light cone at the reference point (light_cone_ball.py), for which the binned supernovae
+constrain the average comoving distance of the ball.  Run with HIPPOPEDE_THETA_MAX_DEG=90, as for the light-cone
+fit itself, so that the ball can include every sector of the lobe.  For each projected oblique sector the lower bounds on t0 at Delta chi2 = 1 and 4
 relative to t0 -> infinity (where every sector reduces to the axial history) are reported.
 Delta AIC = Delta chi2 + 2 Delta k, with k counting H0, the SN amplitude, alpha_high when the
 projection uses the fitted running index (it is fitted to these same data), Omega_m for LCDM and t0
-when free.
+when free; the light-cone row counts H0, the amplitude, alpha_high, t0 and theta_obs.
 Writes json/fit_cc_pantheon.json.
 """
 
@@ -28,8 +30,10 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
+import light_cone_ball as LB  # noqa: E402
 import likelihood as L  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
+import reference_point as R  # noqa: E402
 
 SECTORS = [0, 15, 30, 45, 60]
 FIXED_T0_SECTORS = [0, 1, 2, 5, 10, 15, 20, 30, 45, 60]  # projected sectors at the reference t0 (Table 2)
@@ -63,6 +67,15 @@ def best_t0(th, projected):
     return float(r.x)
 
 
+def light_cone_row(t0, theta_obs, ah):
+    """Chronometers and binned supernovae for the average over the light cone of an observer in theta_obs."""
+    c_cc, c_sn, h0 = LB.chi2_parts(ah, t0, theta_obs)
+    inside = LB.THETA[LB.weights(ah, theta_obs)[:, -1] > 0]  # sectors in the ball at the highest redshift of the data
+    return {"model": "light cone, reference point", "chi2_cc": c_cc, "chi2_sn": c_sn, "chi2": c_cc + c_sn, "k": 5,
+            "H0": float(h0), "t0": t0, "theta_obs": theta_obs, "alpha_high": ah,
+            "ball_sectors_deg": [float(inside.min()), float(inside.max())]}
+
+
 def t0_bounds(level):
     c_inf = chi2_tot(L.e_hyperconical())
     out = {}
@@ -76,7 +89,7 @@ def t0_bounds(level):
 
 
 def main():
-    t0_fig = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
+    t0_fig, theta_ref, ah_ref = R.load()
     rows = []
     res = minimize_scalar(lambda om: chi2_tot(L.e_lcdm(om)), bounds=(0.05, 0.8), method="bounded")
     rows.append(row("LCDM", L.e_lcdm(res.x), 3, {"Omega_m": float(res.x)}))
@@ -92,11 +105,12 @@ def main():
                 t = best_t0(th, projected)
                 rows.append(row(f"{tag} {th} t0 free", L.e_sector(th, t, projected), k + 1,
                                 {"theta": th, "t0": t, "projected": projected}))
+    rows.append(light_cone_row(t0_fig, theta_ref, ah_ref))
     ref = rows[0]["chi2"] + 2 * rows[0]["k"]
     for r in rows:
         r["dchi2"] = None if r["chi2"] is None else r["chi2"] - rows[0]["chi2"]
         r["dAIC"] = None if r["chi2"] is None else r["chi2"] + 2 * r["k"] - ref
-    out = {"N_CC": len(L.CC[0]), "N_SN_bins": len(L.Z_SN), "figure_t0": t0_fig, "rows": rows,
+    out = {"N_CC": len(L.CC[0]), "N_SN_bins": len(L.Z_SN), "reference_t0": t0_fig, "rows": rows,
            "t0_lower_bound_1sigma": t0_bounds(1.0), "t0_lower_bound_2sigma": t0_bounds(4.0)}
     (ROOT / "json" / "fit_cc_pantheon.json").write_text(json.dumps(out, indent=1))
     print(f"N_CC={out['N_CC']}  N_SN={out['N_SN_bins']}  reference t0={t0_fig}")

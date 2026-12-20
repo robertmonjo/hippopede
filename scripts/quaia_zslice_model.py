@@ -5,8 +5,8 @@ excess = measured dipole minus kinematic expectation along the CMB dipole, per s
 Model: for an observer at small theta_obs the count dipole is D_i = theta_obs f_i(t0) along a
 common sky direction u.  f_i is the dipole of quasar_dipole_fit.dipole for a flat p(z) inside
 slice i, with the slice's own count slope x_i, at theta_obs = 1 deg (the dipole is linear in
-theta_obs for small offsets, so the fitted amplitude a is theta_obs in degrees).  Reference t0
-from json/t0_summary.json plus a grid of values.
+theta_obs for small offsets, so the fitted amplitude a is theta_obs in degrees).  t0 and alpha_high
+of the reference point (reference_point.py) plus a grid of t0 values.
 Fit: chi2 = sum_i |e_i - a f_i u|^2 / sigma_i^2 (per-component mock errors), minimised
 analytically over a and u.  The same is done for a redshift-independent shape f_i = 1.
 Only slices inside the model tables (z <= 2.1) are used.  With --theta-obs the slice dipoles are also
@@ -29,6 +29,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from parameters import P  # noqa: E402
 
 import pantheon_offaxis_direction as T  # noqa: E402
+import reference_point as R  # noqa: E402
 import sector_geometry as G  # noqa: E402
 import quasar_dipole_fit as Q  # noqa: E402
 
@@ -67,13 +68,12 @@ def fit(e, sig, f):
 
 
 def options():
-    """--from-average-fit: alpha_high of fit_sector_average.py, a dense grid of t0 and outputs with the
-    suffix _sector_average_alpha (used by plot_observer_sky.py --landscape)."""
+    """Default: t0 and alpha_high of the reference point (reference_point.py) plus the t0 values of
+    parameters.json.  --alpha-high: that index on a geometric grid of t0, outputs with the suffix _ah<value>."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--from-average-fit", action="store_true")
     ap.add_argument("--alpha-high", type=float, default=None, help="any alpha_high; outputs get the suffix _ah<value>")
     ap.add_argument("--t0-range", nargs=2, type=float, default=tuple(P["DIPOLE_T0_RANGE"]), metavar=("MIN", "MAX"),
-                    help="range of the t0 grid (geometric) with --alpha-high or --from-average-fit")
+                    help="range of the t0 grid (geometric) with --alpha-high")
     ap.add_argument("--t0-n", type=int, default=10, help="number of t0 values in that grid")
     ap.add_argument("--theta-obs", nargs="+", type=float, default=None, help="observer sectors [deg] (default THETA_OBS)")
     ap.add_argument("--out-suffix", default="", help="appended to the output suffix, e.g. _wide")
@@ -82,10 +82,8 @@ def options():
         THETA_OBS[:] = args.theta_obs
     if args.alpha_high is not None:
         ah, suffix = args.alpha_high, "_ah" + f"{args.alpha_high:g}".replace(".", "p") + args.out_suffix
-    elif args.from_average_fit:
-        ah = json.loads((ROOT / "json" / "fit_sector_average.json").read_text())["cases"]["high"]["alpha_high"]
-        suffix = "_sector_average_alpha"
     else:
+        T.set_alpha_high(R.load()[2])
         return None, ""
     T.set_alpha_high(ah)
     return [float(t) for t in np.round(np.geomspace(*args.t0_range, args.t0_n), 3)], suffix
@@ -101,7 +99,7 @@ def main():
     print(f"no dipole: chi2={chi2_0:.2f} (dof {3 * len(rows)});  constant shape: chi2={c_const:.2f}, amplitude={a_const:.4f}")
     out = {"slices": [{"z": r["z"], "x": r["x"], "excess_amp": r["amp"], "sigma": r["sig"]} for r in rows],
            "chi2_null": chi2_0, "chi2_const": c_const, "amp_const": a_const, "model": {}}
-    t_ref = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
+    t_ref = R.load()[0] if t0_list is None else None   # the --alpha-high runs come before the reference point
     out["reference_t0"] = t_ref
     for t0 in (t0_list or sorted({t_ref, *P["DIPOLE_T0_VALUES"]})):
         tab = T.e_table(t0)
@@ -116,7 +114,7 @@ def main():
         if THETA_OBS:
             out["theta_obs_grid"] = list(THETA_OBS)
             out["model"][str(t0)]["f_theta"] = [[abs(shape(tab, *r["z"], r["x"], th)) for r in rows] for th in THETA_OBS]
-    (ROOT / "json" / f"quaia_zslice_model{suffix}.json").write_text(json.dumps(out, indent=1))
+    (ROOT / "json" / (f"quaia_zslice_model{suffix}.json" if suffix else "quaia_zslice_model.json")).write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

@@ -4,8 +4,8 @@ title: "Hippopede universe to model sector-dependent acceleration: reproduction 
 license: MIT
 repository-code: "https://github.com/robertmonjo/hippopede"
 doi: "10.5281/zenodo.25330327"
-version: "1.0.0"
-date-released: "2026-12-17"
+version: "1.1.0"
+date-released: "2026-12-20"
 authors:
   - family-names: Monjo
     given-names: Robert

@@ -1,0 +1,7 @@
+{
+ "t0": 2.8526,
+ "theta_obs": 8.0,
+ "alpha_high": 0.3787252576832405,
+ "dchi2_cc_sn": -0.6287188926723957,
+ "source": "json/ball_zoom_unbinned_wide.json, 'best_cc_sn_catwise': minimum of chronometers + unbinned Pantheon+ + CatWISE amplitude"
+}

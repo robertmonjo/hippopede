@@ -4,7 +4,7 @@ z_max(theta): largest redshift of the centred history retained after the first m
 (unprojected); the observed reach z_reach solves E_hyp^proj(z) - 1 = z_max.  For the observer
 on the axis the source at z lies in the sector rhat(z)/2 (sector_geometry.py); the directional
 construction holds only up to the redshift z_h at which that sector's reach falls below z.
-Reference t0 from json/t0_summary.json.  Writes json/sector_reach.json.
+t0 and alpha_high of the reference point (reference_point.py).  Writes json/sector_reach.json.
 """
 
 from __future__ import annotations
@@ -24,7 +24,10 @@ import hippopede_model as HM  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
 import sector_geometry as G  # noqa: E402
 
-RUN = lambda z: PH.alpha_sqrt(z, PH.ALPHA_LOW, PH.load_alpha_high())
+import reference_point as R  # noqa: E402
+
+T0_REF, _, AH_REF = R.load()
+RUN = lambda z: PH.alpha_sqrt(z, PH.ALPHA_LOW, AH_REF)
 
 
 def reach(th_deg, t0, n=200000):
@@ -34,7 +37,7 @@ def reach(th_deg, t0, n=200000):
 
 
 def main():
-    t0 = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
+    t0 = T0_REF
     rows = []
     for th in (1.0, 5.0, 15.0, 30.0, 45.0, 60.0, 70.0, 75.0, 85.0):
         zm, zr = reach(th, t0)
@@ -54,7 +57,7 @@ def main():
         print(f"z = {r['z']:7.1f}: source sector {r['sector_deg']:6.2f} deg, observed reach of that sector z = {r['sector_reach']:.3f}")
     print(f"axis observer: directional construction defined up to z_h = {z_h}")
     (ROOT / "json" / "sector_reach.json").write_text(json.dumps(
-        {"t0": t0, "sectors": rows, "axis_observer": {"z_h": z_h, "table": table}}, indent=1))
+        {"t0": t0, "alpha_high": AH_REF, "sectors": rows, "axis_observer": {"z_h": z_h, "table": table}}, indent=1))
 
 
 if __name__ == "__main__":

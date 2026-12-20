@@ -33,7 +33,7 @@ from parameters import P  # noqa: E402
 import fit_ball_unbinned as F  # noqa: E402
 import plot_ball_zoom_unbinned as Z  # noqa: E402
 
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 DIPOLE_ALPHAS = [round(P["DIPOLE_ALPHA_GRID"]["start"] + P["DIPOLE_ALPHA_GRID"]["step"] * k, 2) for k in range(P["DIPOLE_ALPHA_GRID"]["n"])]
 
 

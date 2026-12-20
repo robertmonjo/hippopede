@@ -1,79 +1,80 @@
 {
- "t0": 2.6,
+ "t0": 2.8526,
+ "alpha_high": 0.3787252576832405,
  "sectors": [
   {
    "theta": 1.0,
-   "z_max_unprojected": 171.01898720458158,
-   "z_reach_observed": 40.46990608520408
+   "z_max_unprojected": 187.73195725112805,
+   "z_reach_observed": 45.22144744322264
   },
   {
    "theta": 5.0,
-   "z_max_unprojected": 33.44169652320992,
-   "z_reach_observed": 15.72664124351986
+   "z_max_unprojected": 36.785968920463496,
+   "z_reach_observed": 16.84480082545257
   },
   {
    "theta": 15.0,
-   "z_max_unprojected": 10.583708349769543,
-   "z_reach_observed": 7.495196254836615
+   "z_max_unprojected": 11.703804833264984,
+   "z_reach_observed": 7.796814273435293
   },
   {
    "theta": 30.0,
-   "z_max_unprojected": 4.964055673839166,
-   "z_reach_observed": 4.315273151574629
+   "z_max_unprojected": 5.5333687303046615,
+   "z_reach_observed": 4.441934259989697
   },
   {
    "theta": 45.0,
-   "z_max_unprojected": 3.163566023281147,
-   "z_reach_observed": 3.0240219460700546
+   "z_max_unprojected": 3.5540406820819808,
+   "z_reach_observed": 3.1228169953389044
   },
   {
    "theta": 60.0,
-   "z_max_unprojected": 2.316660010229572,
-   "z_reach_observed": 2.3468550844970735
+   "z_max_unprojected": 2.621920434747699,
+   "z_reach_observed": 2.4419944622699052
   },
   {
    "theta": 70.0,
-   "z_max_unprojected": 1.985932064066728,
-   "z_reach_observed": 2.06836208803807
+   "z_max_unprojected": 2.25721840914087,
+   "z_reach_observed": 2.1632851412355576
   },
   {
    "theta": 75.0,
-   "z_max_unprojected": 1.8700608305056,
-   "z_reach_observed": 1.968775916446144
+   "z_max_unprojected": 2.1287446902791416,
+   "z_reach_observed": 2.0632508011080137
   },
   {
    "theta": 85.0,
-   "z_max_unprojected": 1.7522281799728807,
-   "z_reach_observed": 1.866378873423068
+   "z_max_unprojected": 1.9928138935334885,
+   "z_reach_observed": 1.9562787577259921
   }
  ],
  "axis_observer": {
-  "z_h": 3.132417707786644,
+  "z_h": 3.2550765226603735,
   "table": [
    {
     "z": 1.0,
-    "sector_deg": 21.680226428585094,
-    "sector_reach": 5.645377300510143
+    "sector_deg": 21.49852139200435,
+    "sector_reach": 5.869507998623159
    },
    {
     "z": 2.0,
-    "sector_deg": 34.11003796029498,
-    "sector_reach": 3.8629088742701523
+    "sector_deg": 33.489911319164385,
+    "sector_reach": 4.040237491463994
    },
    {
     "z": 3.0,
-    "sector_deg": 42.36010022967176,
-    "sector_reach": 3.1912706087735097
+    "sector_deg": 41.308450280628826,
+    "sector_reach": 3.3651698030644934
    },
    {
     "z": 5.0,
-    "sector_deg": 52.97082962261158,
-    "sector_reach": 2.616115881308949
+    "sector_deg": 51.30352069628696,
+    "sector_reach": 2.787360023419475
    },
    {
     "z": 1090.0,
-    "sector_deg": 89.50201340118537,
-    "sector_reach": 1.8889692607744537
+    "sector_deg": 89.20440766592782,
+    "sector_reach": 1.970833986497728
    }
   ]
  }

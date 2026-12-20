@@ -1,8 +1,8 @@
 """Pantheon+ with the axis of the lobe fixed to the CatWISE excess direction.
 
-The observer is placed where the light-cone ball model (fit_observer_ball.py) reproduces the CatWISE
+The observer is placed where the average over the light cone (light_cone_ball.py) reproduces the CatWISE
 quasar-dipole excess: for a set of t0, theta_obs on the CatWISE curve at the fitted alpha_high
-(json/fit_observer_ball_landscape_joint_wide.json, from plot_observer_ball_landscape.py).  At each
+(json/light_cone_landscape_joint_wide.json, from plot_light_cone_landscape.py).  At each
 point the unbinned Pantheon+ chi2 (pantheon_offaxis_direction.py: line-of-sight sector path, full STAT+SYS
 covariance, M minimised analytically) is computed for
   - the axis observer (theta_obs = 0, isotropic),
@@ -32,7 +32,7 @@ from parameters import P  # noqa: E402
 import pantheon_offaxis_direction as T  # noqa: E402
 import quasar_dipole_fit as QD  # noqa: E402
 
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 T0_POINTS = tuple(P["CATWISE_CURVE_T0_POINTS"])
 N_RANDOM = P["N_RANDOM_AXES_PANTHEON"]
 
@@ -46,7 +46,7 @@ def catwise_axis_icrs():
 
 def points():
     """(t0, theta_obs, alpha_high) on the CatWISE curve at the fitted alpha_high."""
-    d = json.loads((JSON / "fit_observer_ball_landscape_joint_wide.json").read_text())
+    d = json.loads((JSON / "light_cone_landscape_joint_wide.json").read_text())
     cw = d["catwise_theta_obs"]
     t, th = np.array(cw["t0"], float), np.array(cw["best"], float)
     ok = np.isfinite(th)

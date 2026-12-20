@@ -7,7 +7,7 @@ are added, and at every theta_obs the minimum over t0 and alpha_high is taken
   (b) of the dipoles alone, CatWISE + Quaia, which bounds what the geometry can reach.
 theta_obs = 0 has no dipole beyond the kinematic one, as flat LCDM.  References: LCDM (no dipole) and LCDM with
 one or two ad hoc amplitudes (json/compare_dipole_models.json).  Run with HIPPOPEDE_THETA_MAX_DEG=90, as the map.
-Writes json/dipole_chi2_vs_theta.json and figures/hippopede_dipole_chi2_vs_theta.(png|pdf).
+Writes json/dipole_chi2_vs_theta.json and figs/hippopede_dipole_chi2_vs_theta.(png|pdf).
 
 With --continuous the minimum at every theta_obs of THETA_CONTINUOUS is found by Nelder-Mead in (alpha_high, ln t0),
 started from the best grid point at the nearest grid theta_obs, for (a) with the CC + SN chi2 recomputed at each
@@ -42,11 +42,11 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from parameters import P  # noqa: E402
 
 import fit_ball_unbinned as F  # noqa: E402
-import fit_observer_ball as OB  # noqa: E402
+import light_cone_ball as OB  # noqa: E402
 import plot_ball_zoom_unbinned as Z  # noqa: E402
 
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
-FIG = ROOT / "figures"
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
+FIG = ROOT / "figs"
 DIPOLE_ALPHAS = [round(P["DIPOLE_ALPHA_GRID"]["start"] + P["DIPOLE_ALPHA_GRID"]["step"] * k, 2) for k in range(P["DIPOLE_ALPHA_GRID"]["n"])]
 THETA_CONTINUOUS = [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 25, 30, 35, 40, 45]
 T0_RANGE = tuple(P["DIPOLE_T0_SEARCH_RANGE"])
@@ -157,27 +157,25 @@ def main():
     args = ap.parse_args()
     set_quaia(not args.no_quaia)
     sfx = "_noquaia" if args.no_quaia else ""
+    mode = "_continuous" if args.continuous else ""
     if args.replot:   # redraw from the saved json
-        out = json.loads((JSON / ("dipole_chi2_vs_theta" + ("_continuous" if args.continuous else "") + sfx + ".json")).read_text())
+        out = json.loads((JSON / f"dipole_chi2_vs_theta{mode}{sfx}.json").read_text())
         rows = out["rows"]
     else:
         A, T, TH, C, CW, QW, c_l = grid()
         rows = grid_rows(A, T, TH, C, CW, QW)
-        name = "dipole_chi2_vs_theta"
         if args.continuous:
             by_theta = {r["theta_obs"]: r for r in rows}
             tasks = [(float(th), by_theta[min(by_theta, key=lambda g: abs(g - th))], c_l) for th in THETA_CONTINUOUS]
             with ProcessPoolExecutor(max_workers=args.workers, initializer=set_quaia, initargs=(not args.no_quaia,)) as ex:
                 rows = list(ex.map(refine, tasks))
-            name += "_continuous"
-        name += sfx
         ref = {r["model"]: r for r in json.loads((JSON / "compare_dipole_models.json").read_text())["rows"]}
         lcdm = ref["LCDM"]["total"]
         out = {"rows": rows, "references_total": {"LCDM": lcdm, "LCDM + common dipole": ref["LCDM + common dipole"]["total"],
                                                   "LCDM + two dipoles": ref["LCDM + two dipoles"]["total"]}}
         if args.no_quaia:   # LCDM pays the whole CatWISE excess; an ad hoc amplitude fits it exactly
             out["references_total"] = {"LCDM": ref["LCDM"]["chi2_catwise"]}
-        (JSON / f"{name}.json").write_text(json.dumps(out, indent=1))
+        (JSON / f"dipole_chi2_vs_theta{mode}{sfx}.json").write_text(json.dumps(out, indent=1))
         for r in rows:
             w = r["with_cc_sn"]
             print(f"theta {r['theta_obs']:5.2f}: total {w['total']:6.2f} (CC+SN {w['dchi2_cc_sn']:+.2f}, CatWISE {w['catwise']:.2f}, "

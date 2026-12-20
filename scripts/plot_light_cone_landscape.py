@@ -1,14 +1,13 @@
-"""(t0, theta_obs) landscape of the light-cone ball around the observer (fit_observer_ball.py).
+"""(t0, theta_obs) landscape of the average over the light cone of the observer (light_cone_ball.py).
 
 All three parameters are fitted jointly.  At every (t0, theta_obs) the chi2 (CC + binned Pantheon+)
 is profiled over alpha_high: it is computed on the grid A_GRID and minimised by a parabola through
-the lowest grid value and its two neighbours; the band mismatch M of q(z) against GaPP is
-interpolated to the same alpha_high.  The joint minimum is then located by a recursive zoom around the
+the lowest grid value and its two neighbours.  The joint minimum is then located by a recursive zoom around the
 lowest grid cell (refine_minimum).  The star marks it and its bars the intervals where the profile of
 t0 (minimised over theta_obs and alpha_high) and the profile of theta_obs (minimised over t0 and
 alpha_high) stay within chi2_min + 1; an arrow means the interval continues beyond the plotted range.
 
-Colour: M; white contours: profiled chi2 above its minimum; red band: theta_obs(t0) required by the
+Colour and white contours: profiled chi2 above its minimum; red band: theta_obs(t0) required by the
 CatWISE dipole excess (quasar_dipole_fit.py, 1 sigma); orange: theta_obs preferred by the Quaia
 redshift slices (quaia_zslice_model.py).  The count dipole is a property of the observer's sky and is
 computed along each line of sight, as in those scripts.  With --dipole-alphas A1 A2 ... the dipole
@@ -21,21 +20,23 @@ With several dipole runs the script also adds their chi2 to that of CC + SN: Cat
 ((|D| - D_geo)/sigma)^2, and the three Quaia slices, sum_k ((f_k(t0) theta_obs - A_k)/sigma_k)^2, both
 interpolated in alpha_high between runs, and profiles the sum over alpha_high (cyan: minimum and the
 regions within 2.30 and 6.18 of it, 68 and 95 per cent for two parameters).
-The chi2 and M use fit_observer_ball.chi2_at and mismatch_at (weights only at the redshifts used).
+The chi2 uses light_cone_ball.chi2_at (weights only at the redshifts of the data).  The points of the CatWISE
+curve are read by pantheon_catwise_axis.py and cc_direction_dependence.py.
 --plot-t0-min, --plot-t0-max and --plot-theta-max crop the plot without changing the computed grid;
 --out-suffix is appended to the name of the figure (not of the JSON).
 Balls that need sectors beyond the cut of the analysis (70 deg) are not evaluated (white).
 
 Default grids: t0 in [1.5, 3.6], theta_obs in [0, 10] deg.  The wide version is
-    python scripts/plot_observer_ball_landscape.py --t0-range 1 10 --nt 80 --theta-max 45 --theta-step=0.25 \
+    python scripts/plot_light_cone_landscape.py --t0-range 1 10 --nt 80 --theta-max 45 --theta-step=0.25 \
         --alpha-range 0.27 0.47 --tag joint_wide --dipole-alphas 0.30 0.32 0.34 0.36 0.38 0.40 0.42 0.44
-Writes json/fit_observer_ball_landscape_<tag>.json and
-figures/hippopede_observer_ball_landscape_<tag>.(png|pdf) (tag "joint" by default).
+Writes json/light_cone_landscape_<tag>.json and
+figs/hippopede_light_cone_landscape_<tag>.(png|pdf) (tag "joint" by default).
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -53,10 +54,10 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from parameters import P  # noqa: E402
 
-import fit_observer_ball as OB  # noqa: E402
+import light_cone_ball as OB  # noqa: E402
 
-FIG = ROOT / "figures"
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+FIG = ROOT / "figs"
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 RED = "#d62728"
 T_BLOCKS = 4
 T_GRID = TH_GRID = A_GRID = None
@@ -72,48 +73,47 @@ def set_grids(t_range, nt, theta_max, theta_step, a_range, a_step):
     A_GRID = np.round(np.arange(a_range[0], a_range[1] + 1e-9, a_step), 3)
 
 
+@functools.lru_cache(maxsize=1)
 def _lcdm():
-    return json.loads((JSON / "fit_cc_pantheon.json").read_text())["rows"][0]["chi2"]
+    """chi2 of flat LCDM (Omega_m free) for the chronometers and binned supernovae, as in fit_cc_pantheon.py."""
+    return float(minimize_scalar(lambda om: OB.chi2_lcdm(om), bounds=(0.05, 0.8), method="bounded").fun)
 
 
 def _task(args):
-    """chi2 and M on TH_GRID for one alpha_high and a block of t0 values."""
+    """chi2 - chi2_LCDM on TH_GRID for one alpha_high and a block of t0 values."""
     ah, t_idx = args
     lc = _lcdm()
     C = np.full((len(TH_GRID), len(t_idx)), np.nan)
-    M = np.full_like(C, np.nan)
     for jj, j in enumerate(t_idx):
         for i, th in enumerate(TH_GRID):
             c = OB.chi2_at(ah, T_GRID[j], th)
             if np.isfinite(c):
                 C[i, jj] = c - lc
-                M[i, jj] = OB.mismatch_at(ah, T_GRID[j], th)
         OB._T_CACHE.clear()
         OB._TE_CACHE.clear()
-    return ah, list(t_idx), C, M
+    return ah, list(t_idx), C
 
 
 def raw_grid(path, reuse, pool):
-    """chi2 - chi2_LCDM and M on A_GRID x TH_GRID x T_GRID."""
+    """chi2 - chi2_LCDM on A_GRID x TH_GRID x T_GRID."""
     if reuse and path.exists():
         old = json.loads(path.read_text())
         if old["alpha_grid"] == A_GRID.tolist() and old["t0"] == T_GRID.tolist() and old["theta_obs"] == TH_GRID.tolist():
-            return np.array(old["dchi2_raw"], float), np.array(old["M_raw"], float)
+            return np.array(old["dchi2_raw"], float)
     C = np.full((len(A_GRID), len(TH_GRID), len(T_GRID)), np.nan)
-    M = np.full_like(C, np.nan)
     tasks = [(float(a), b.tolist()) for a in A_GRID for b in np.array_split(np.arange(len(T_GRID)), T_BLOCKS)]
-    for ah, t_idx, c, m in pool.map(_task, tasks):
+    for ah, t_idx, c in pool.map(_task, tasks):
         k = int(np.argmin(np.abs(A_GRID - ah)))
-        C[k][:, t_idx], M[k][:, t_idx] = c, m
+        C[k][:, t_idx] = c
         print(f"alpha_high = {ah:g}, t0 = {T_GRID[t_idx[0]]:g}-{T_GRID[t_idx[-1]]:g} done", flush=True)
-    return C, M
+    return C
 
 
-def profile_alpha(C, M):
+def profile_alpha(C):
     """Minimum over alpha_high of each (theta_obs, t0) column: parabola through the lowest grid value
-    and its neighbours; M interpolated linearly to that alpha_high."""
+    and its neighbours."""
     na, nth, nt = C.shape
-    Cp, Mp, Ap = (np.full((nth, nt), np.nan) for _ in range(3))
+    Cp, Ap = (np.full((nth, nt), np.nan) for _ in range(2))
     edge = np.zeros((nth, nt), bool)
     for i in range(nth):
         for j in range(nt):
@@ -132,9 +132,7 @@ def profile_alpha(C, M):
             else:
                 edge[i, j] = True
             Ap[i, j], Cp[i, j] = a, cmin
-            ok = np.isfinite(M[:, i, j])
-            Mp[i, j] = np.interp(a, A_GRID[ok], M[ok, i, j]) if ok.sum() > 1 else M[k, i, j]
-    return Cp, Mp, Ap, edge
+    return Cp, Ap, edge
 
 
 def _refine_task(args):
@@ -290,7 +288,7 @@ def combined_profile(C, dip, with_quaia):
         if with_quaia:
             extra.append((1 - w) * dip[al[n]][1] + w * dip[al[n + 1]][1])
         T[k] = C[k] + sum(extra)
-    Tp, _, Atp, _ = profile_alpha(T, np.zeros_like(T))
+    Tp, Atp, _ = profile_alpha(T)
     return Tp, Atp
 
 
@@ -339,13 +337,14 @@ def main():
     ap.add_argument("--plot-t0-max", type=float, default=None, help="right edge of the plot (the grid is not changed)")
     ap.add_argument("--out-suffix", default="", help="suffix of the figure name")
     ap.add_argument("--workers", type=int, default=15)
+    ap.add_argument("--no-figure", action="store_true", help="write the JSON only; the figure is not saved")
     a = ap.parse_args()
     grids = (a.t0_range, a.nt, a.theta_max, a.theta_step, a.alpha_range, a.alpha_step)
     set_grids(*grids)
-    path = JSON / f"fit_observer_ball_landscape_{a.tag}.json"
+    path = JSON / f"light_cone_landscape_{a.tag}.json"
     with ProcessPoolExecutor(max_workers=a.workers, initializer=set_grids, initargs=grids) as pool:
-        C, M = raw_grid(path, a.reuse_grid, pool)
-        Cp, Mp, Ap, edge = profile_alpha(C, M)
+        C = raw_grid(path, a.reuse_grid, pool)
+        Cp, Ap, edge = profile_alpha(C)
         i, j = np.unravel_index(np.nanargmin(Cp), Cp.shape)
         dt = np.log(T_GRID[1] / T_GRID[0])
         (ah_b, t_b, th_b), cmin = refine_minimum((Ap[i, j], T_GRID[j], TH_GRID[i]),
@@ -395,25 +394,21 @@ def main():
 
     res = {"alpha_grid": A_GRID.tolist(), "t0": T_GRID.tolist(), "theta_obs": TH_GRID.tolist(),
            "best": {"t0": float(t_b), "theta_obs": float(th_b), "alpha_high": float(ah_b), "dchi2": float(cmin),
-                    "M": float(OB.mismatch_at(ah_b, t_b, th_b)), "t0_1sigma": [t_lo, t_hi], "theta_obs_1sigma": [th_lo, th_hi]},
+                    "t0_1sigma": [t_lo, t_hi], "theta_obs_1sigma": [th_lo, th_hi]},
            "alpha_at_grid_edge": int(edge.sum()), "t0_profile_beyond_grid": beyond,
            "dipole_alphas": a.dipole_alphas,
            "catwise_theta_obs": {"t0": np.asarray(t_c).tolist(), "lo": np.asarray(cat_lo).tolist(),
                                  "best": np.asarray(cat_mid).tolist(), "hi": np.asarray(cat_hi).tolist()},
            "quaia_theta_obs": {"t0": np.asarray(t_q).tolist(), "best": np.asarray(quaia).tolist()},
            "joint_with_dipoles": {k: {kk: vv for kk, vv in v.items() if not kk.startswith("_")} for k, v in joint.items()},
-           "dchi2_profiled": np.round(Cp, 5).tolist(), "M_profiled": np.round(Mp, 4).tolist(), "alpha_profiled": np.round(Ap, 5).tolist(),
-           "dchi2_raw": np.round(C, 5).tolist(), "M_raw": np.round(M, 4).tolist()}
+           "dchi2_profiled": np.round(Cp, 5).tolist(), "alpha_profiled": np.round(Ap, 5).tolist(),
+           "dchi2_raw": np.round(C, 5).tolist()}
     path.write_text(json.dumps(res, allow_nan=True))
 
     plt.rcParams.update({"font.size": 11, "mathtext.fontset": "dejavuserif", "font.family": "DejaVu Serif"})
     fig, ax = plt.subplots(figsize=(8.2, 6.0), dpi=180)
-    # colour scale = range of log10 M inside the plotted window
-    lm = np.log10(Mp)
-    win = np.isfinite(lm) & ((T_GRID >= x_left) & (T_GRID <= x_right))[None, :] & (TH_GRID <= y_top)[:, None]
-    vmin, vmax = np.floor(10 * lm[win].min()) / 10, np.ceil(10 * lm[win].max()) / 10
-    pc = ax.pcolormesh(T_GRID, TH_GRID, lm, shading="nearest", cmap="viridis_r", vmin=vmin, vmax=vmax)
-    fig.colorbar(pc, ax=ax, label=r"$\log_{10}\mathcal{M}$ (band mismatch; lower is better)")
+    pc = ax.pcolormesh(T_GRID, TH_GRID, Cp - cmin, shading="nearest", cmap="viridis_r", vmin=0.0, vmax=10.0)
+    fig.colorbar(pc, ax=ax, label=r"$\chi^2-\chi^2_{\min}$ (chronometers and binned supernovae)")
     cs = ax.contour(T_GRID, TH_GRID, Cp - cmin, levels=[1, 2, 4], colors="white", linewidths=1.0, linestyles=["-", "--", ":"])
     ax.clabel(cs, fmt={1: r"$\chi^2_{\min}+1$", 2: "+2", 4: "+4"}, fontsize=8)
     ok = np.isfinite(cat_mid)
@@ -464,12 +459,13 @@ def main():
     ax.set_title(r"Light-cone ball around the observer, $\alpha_{\rm high}$ fitted at every point;"
                  r" white: $\chi^2$ above its joint minimum", fontsize=10)
     ax.legend(loc="upper right", fontsize=8.5, framealpha=0.9)
-    for ext in ("png", "pdf"):
-        fig.savefig(FIG / f"hippopede_observer_ball_landscape_{a.tag}{a.out_suffix}.{ext}", dpi=220 if ext == "png" else None,
-                    bbox_inches="tight", facecolor="white")
+    if not a.no_figure:
+        for ext in ("png", "pdf"):
+            fig.savefig(FIG / f"hippopede_light_cone_landscape_{a.tag}{a.out_suffix}.{ext}", dpi=220 if ext == "png" else None,
+                        bbox_inches="tight", facecolor="white")
     b = res["best"]
     print(f"joint minimum: t0={b['t0']} [{t_lo}, {t_hi}], theta_obs={b['theta_obs']} [{th_lo}, {th_hi}], "
-          f"alpha_high={b['alpha_high']:.4f}, dchi2={cmin:+.3f}, M={b['M']:.1f}; alpha at grid edge in {res['alpha_at_grid_edge']} cells")
+          f"alpha_high={b['alpha_high']:.4f}, dchi2={cmin:+.3f}; alpha at grid edge in {res['alpha_at_grid_edge']} cells")
 
 
 if __name__ == "__main__":

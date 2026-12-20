@@ -16,7 +16,7 @@ on a regular grid (--display-theta-step, --nt-fine) by monotone piecewise-cubic 
 interpolated dipole amplitudes.  --best-all-json takes the minimum with the Quaia slices from
 refine_overview_minimum.py.  --dipole-alphas and --dipole-suffix select the dipole runs (quasar_dipole_fit.py and
 quaia_zslice_model.py with --out-suffix); Quaia runs made with --theta-obs are used without the linear
-approximation.  Writes json/ball_zoom_unbinned<tag>.json and figures/hippopede_ball_zoom_unbinned<tag>.(png|pdf).
+approximation.  Writes json/ball_zoom_unbinned<tag>.json and figs/hippopede_ball_zoom_unbinned<tag>.(png|pdf).
 """
 
 from __future__ import annotations
@@ -39,10 +39,10 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 import fit_ball_unbinned as F  # noqa: E402
-import fit_observer_ball as OB  # noqa: E402
+import light_cone_ball as OB  # noqa: E402
 
-FIG = ROOT / "figures"
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+FIG = ROOT / "figs"
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 GREEN = "#1a9641"   # CatWISE: neither of the colours of the chi2 scale
 LIGHT = "#7CFC7C"   # CC + SN + CatWISE region
 QUAIA = "#F2A900"   # Quaia line (yellow-orange) and band (yellow)
@@ -270,6 +270,7 @@ def main():
     ap.add_argument("--dipole-alphas", nargs="+", type=float, default=None)
     ap.add_argument("--dipole-suffix", default="")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--no-figure", action="store_true", help="write the JSON only; the figure is not saved")
     a = ap.parse_args()
     nodes = a.theta_nodes if a.theta_nodes else np.arange(0.0, a.theta_max + 1e-9, a.theta_step)
     dip = (a.dipole_alphas, a.dipole_suffix) if a.dipole_alphas else None
@@ -526,8 +527,10 @@ def main():
     cols = [b + [blank] * (rows - len(b)) for b in blocks]
     ax.legend([h for c in cols for h, _ in c], [lab for c in cols for _, lab in c], loc="upper center",
               bbox_to_anchor=(0.5, -0.11), ncol=3, fontsize=8, framealpha=0.9)
-    for ext in ("png", "pdf"):
-        fig.savefig(FIG / f"hippopede_ball_zoom_unbinned{a.tag}.{ext}", dpi=220 if ext == "png" else None, bbox_inches="tight", facecolor="white")
+    if not a.no_figure:
+        for ext in ("png", "pdf"):
+            fig.savefig(FIG / f"hippopede_ball_zoom_unbinned{a.tag}.{ext}", dpi=220 if ext == "png" else None, bbox_inches="tight",
+                        facecolor="white")
 
 
 if __name__ == "__main__":

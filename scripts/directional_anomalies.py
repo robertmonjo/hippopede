@@ -1,6 +1,6 @@
 """Comparison of an off-axis observer with reported directional anomalies.
 
-At the reference t0 (json/t0_summary.json) and for observers at sector angle theta_obs:
+At the reference point (t0 and alpha_high of reference_point.py) and for observers at sector angle theta_obs:
   1. distance asymmetry along the projected axis,
      delta(z) = [D_C(z, +n_ax) - D_C(z, -n_ax)] / [D_C(z, +n_ax) + D_C(z, -n_ax)];
   2. apparent H0 anisotropy between opposite directions, Delta H0/H0 = 2|delta| (from
@@ -27,6 +27,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 import pantheon_offaxis_direction as T  # noqa: E402
 import quasar_dipole_fit as Q  # noqa: E402
+import reference_point as R  # noqa: E402
 from parameters import P  # noqa: E402
 
 THETA_OBS = [1, 2, 5, 10, 20, 30, 35]  # up to sector_geometry.THETA_OBS_MAX_DEG
@@ -44,7 +45,8 @@ def asymmetry(tab, theta_obs, z):
 
 
 def main():
-    t0 = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
+    t0, _, ah = R.load()
+    T.set_alpha_high(ah)
     qf = json.loads((ROOT / "json" / "quasar_dipole_fit.json").read_text())
     tab = T.e_table(t0)
     delta = {th: asymmetry(tab, th, Z_EVAL) for th in THETA_OBS}
@@ -55,7 +57,7 @@ def main():
     col = {th: 4 * abs(delta[th][0]) / Z_EVAL[0] / COLIN_QD for th in THETA_OBS}
     run = next(r for r in qf["runs"] if abs(r["t0"] - t0) < 1e-9 and r["pz"] == "gamma" and abs(r["x"] - qf["x"]) < 1e-12)
     th_q = run["theta_obs_minus1sigma_best_plus1sigma"][1]
-    out = {"t0": t0, "z": Z_EVAL.tolist(), "delta": {str(k): v.tolist() for k, v in delta.items()},
+    out = {"t0": t0, "alpha_high": ah, "z": Z_EVAL.tolist(), "delta": {str(k): v.tolist() for k, v in delta.items()},
            "migkas_fraction_max": [max(m[i] for m in mig.values()) for i in (0, 1)],
            "colin_fraction_max": max(col.values()), "migkas_fraction": {str(k): v for k, v in mig.items()},
            "colin_fraction": {str(k): v for k, v in col.items()}, "secrest": None}

@@ -11,7 +11,7 @@ in units of the observer's Hubble length,
 and the dipole is q_d,eff(z) = [q_eff(z, +n_ax) - q_eff(z, -n_ax)]/2, to be compared with the
 supernova dipole q_d exp(-z/z_S), q_d = -8.03, z_S = 0.026 (Colin et al. 2019).
 Observers: theta_obs = 1, 2, 5 deg and the value reproducing the quasar excess at the reference
-t0 (quasar_dipole_fit.json).  Writes json/local_environment.json.
+point (reference_point.py, quasar_dipole_fit.json).  Writes json/local_environment.json.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 import pantheon_offaxis_direction as T  # noqa: E402
 import projected_hyperconical as PH  # noqa: E402
+import reference_point as R  # noqa: E402
 from parameters import P  # noqa: E402
 
 Z = np.array([0.002, 0.005, 0.01, 0.015, 0.02, 0.025, 0.03, 0.035, 0.04, 0.05, 0.06, 0.08, 0.1, 0.15, 0.2, 0.3])
@@ -49,13 +50,14 @@ def q_eff(tab, theta_obs, z, sign):
 
 
 def main():
-    t_ref = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
+    t_ref, _, ah = R.load()
+    T.set_alpha_high(ah)
     qf = json.loads((ROOT / "json" / "quasar_dipole_fit.json").read_text())
     run = next(r for r in qf["runs"] if abs(r["t0"] - t_ref) < 1e-9 and r["pz"] == "gamma" and abs(r["x"] - qf["x"]) < 1e-12)
     th_q = run["theta_obs_minus1sigma_best_plus1sigma"][1]
     thetas = sorted({1.0, 2.0, 5.0} | ({round(th_q, 3)} if th_q else set()))
     tab = T.e_table(t_ref)
-    out = {"t0": t_ref, "theta_obs_quasar": th_q, "observers": {}, "z_S_colin": Z_S_COLIN,
+    out = {"t0": t_ref, "alpha_high": ah, "theta_obs_quasar": th_q, "observers": {}, "z_S_colin": Z_S_COLIN,
            # observer sector whose line of sight crosses the axis at the redshift scale of the q0 dipole
            "theta_obs_crossing_zS": float(np.degrees(PH.rhat_of_z(np.array([Z_S_COLIN]), T.RUN)[0]) / 2.0)}
     for th in thetas:

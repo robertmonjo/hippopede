@@ -1,10 +1,10 @@
 """Fig. 2: q(z) and E(z) of the hippopede sectors, centred (left) and projected (right).
 
-Sectors theta = 0, 15, 30, 45, 60 deg at the present time t0 given on the command line
-(default: the value recorded in json/t0_summary.json by t0_summary.py, key 'figure_t0').
-Each sector is drawn as an independent history (hippopede_model.py).  The projection uses
-the running index with alpha_high from fit_alpha_high.py, or the value given with --alpha-high
-(for instance the fit to the sector-averaged history, fit_sector_average.py).
+Sectors theta = 0, 15, 30, 45, 60 deg at the present time t0 of the reference point, the minimum of the
+average over the light cone fitted to the chronometers, the unbinned supernovae and the CatWISE dipole
+(reference_point.py).  Each sector is drawn as an independent history (hippopede_model.py).  The projection
+uses the running index with the alpha_high of the same point.  Writes
+figs/hippopede_qz_double_panel_with_gapp.(png|pdf).
 
 Overlays: GaPP reconstruction from CC + binned Pantheon+ (option --gapp, a file written by
 gapp_reconstruction.py; 1, 2, 3 sigma bands, extrapolation to z < 0 shaded differently); the CC
@@ -36,10 +36,11 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 import gapp_reconstruction as GR  # noqa: E402
 import hippopede_model as HM  # noqa: E402
+import reference_point as R  # noqa: E402
 from parameters import P  # noqa: E402
 
-OUTDIR = ROOT / "figures"
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+OUTDIR = ROOT / "figs"
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 THETAS = [0, 15, 30, 45, 60]
 COLOURS = ["#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"]
 Q0_STYLE = [{"marker": "D", "color": "#6a3d9a", "label": r"Observed $q_0$ (CC+Pantheon+SH0ES+BAO; Myrzakulov et al. 2025)"},
@@ -139,28 +140,12 @@ def legends(fig):
     fig.legend(gh, gl, loc="lower right", bbox_to_anchor=(0.93, 0.01), title=r"$\bf{GaPP\ CC{+}Pantheon{+}}$", frameon=False)
 
 
-def default_t0():
-    p = JSON / "t0_summary.json"
-    if p.exists():
-        return float(json.loads(p.read_text())["figure_t0"])
-    raise FileNotFoundError("json/t0_summary.json not found: run scripts/t0_summary.py or pass --t0")
-
-
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--t0", type=float, default=None)
     ap.add_argument("--gapp", default="gapp_reconstruction_compilation_gls_cc.json",
-                    help="GaPP reconstruction in figures/ (gapp_reconstruction.py)")
-    ap.add_argument("--alpha-high", type=float, default=None,
-                    help="asymptotic projection index (default: fit_alpha_high.py)")
-    ap.add_argument("--suffix", default="", help="appended to the output file name")
-    ap.add_argument("--from-average-fit", action="store_true",
-                    help="take t0 and alpha_high from the fit to the sector-averaged history (fit_sector_average.py)")
+                    help="GaPP reconstruction in json/ (gapp_reconstruction.py)")
     args = ap.parse_args()
-    if args.from_average_fit:
-        fit = json.loads((JSON / "fit_sector_average.json").read_text())["cases"]["high"]
-        args.t0, args.alpha_high = fit["t0"], fit["alpha_high"]
-    t0 = default_t0() if args.t0 is None else args.t0
+    t0, _, alpha_high = R.load()
     g = {k: (np.array(v) if isinstance(v, list) else v)
          for k, v in json.loads((JSON / args.gapp).read_text()).items()}
     cz, ch, sp, sm = GR.load_cc_points(g["options"]["cc"])
@@ -175,7 +160,7 @@ def main():
         zd, qd, ed = HM.build_centered_history(np.radians(th), t0)
         ax_ul.plot(z, HM.interp_curve(z, zd, qd), color=col, lw=2.4, zorder=3)
         ax_ll.plot(z, HM.interp_curve(z, zd, ed), color=col, lw=1.9, zorder=3)
-        e_p, q_p = HM.projected_sector(th, t0, args.alpha_high)
+        e_p, q_p = HM.projected_sector(th, t0, alpha_high)
         ax_ur.plot(z, np.interp(z, HM.Z_WORK, q_p, left=np.nan, right=np.nan), color=col, lw=2.4, zorder=3)
         ax_lr.plot(z, np.interp(z, HM.Z_WORK, e_p, left=np.nan, right=np.nan), color=col, lw=1.9, zorder=3)
     top_panel(ax_ul, g, False); top_panel(ax_ur, g, True)
@@ -184,7 +169,7 @@ def main():
     legends(fig)
     fig.subplots_adjust(left=0.08, right=0.94, top=0.93, bottom=0.30)
     for ext in ("png", "pdf"):
-        path = OUTDIR / f"hippopede_qz_double_panel_with_gapp{args.suffix}.{ext}"
+        path = OUTDIR / f"hippopede_qz_double_panel_with_gapp.{ext}"
         fig.savefig(path, dpi=220 if ext == "png" else None, bbox_inches="tight", facecolor="white")
         print(f"saved {path}")
 

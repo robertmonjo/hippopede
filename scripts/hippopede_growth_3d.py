@@ -18,9 +18,11 @@ import matplotlib.colors as mcolors
 import numpy as np
 from pathlib import Path
 
-FIGURES = Path(__file__).resolve().parents[1] / "figures"
-FIGURES.mkdir(exist_ok=True)
-OUT = FIGURES / "hippopede_growth_3d.png"
+from PIL import Image, ImageOps
+
+FIGS = Path(__file__).resolve().parents[1] / "figs"
+FIGS.mkdir(exist_ok=True)
+OUT = FIGS / "hippopede_growth_3d.png"
 
 # Innermost surface: darkest + most opaque.
 # Outermost surface: lightest + most transparent (so inner surfaces remain visible).
@@ -79,8 +81,11 @@ def shaded_facecolors(u, y, z, base_color) -> np.ndarray:
     return np.clip(fc, 0, 1)
 
 
-fig = plt.figure(figsize=(7, 6))
-ax  = fig.add_subplot(111, projection="3d")
+# Single-column figure: drawn at its printed width (3.4 in) so that the fonts keep their size in the paper.
+plt.rcParams.update({"font.size": 8})
+fig = plt.figure(figsize=(3.4, 2.7))
+ax = fig.add_subplot(111, projection="3d")
+fig.subplots_adjust(left=-0.06, right=0.90, bottom=0.04, top=1.0)
 
 for t_val, color, alpha in zip(T_VALUES, COLORS, ALPHAS):
     u, y_ax, z_ax = hippopede_surface(t_val)
@@ -90,30 +95,33 @@ for t_val, color, alpha in zip(T_VALUES, COLORS, ALPHAS):
 
 # Legend in increasing-t order (T_VALUES is decreasing for draw order)
 for t_val, color in sorted(zip(T_VALUES, COLORS)):
-    ax.plot([], [], [], color=color, lw=3, label=f"$t={t_val}$")
+    ax.plot([], [], [], color=color, lw=2.5, label=f"$t={t_val:g}$")
 
-ax.set_xlabel("$u$", labelpad=8)
-ax.set_ylabel(r"$\sqrt{x_1^2+x_2^2}$", labelpad=8)
-ax.set_zlabel("")   # placeholder; actual label placed as 3D text below
 ax.view_init(elev=20, azim=-60)
 
-# Tight proportional limits: t=3 surface spans u∈[-6,6] but y/z∈[-3,3].
-# set_box_aspect matches the physical scale to these data ranges (no distortion).
+# Proportional limits: the t = 3 surface spans u in [-6, 6] and the orthogonal directions [-3, 3];
+# the box aspect matches these ranges, so the surfaces are not distorted.
 pad = 0.4
 ax.set_xlim3d(-6 - pad, 6 + pad)
 ax.set_ylim3d(-3 - pad, 3 + pad)
 ax.set_zlim3d(-3 - pad, 3 + pad)
-ax.set_box_aspect([12.8, 6.8, 6.8])
+ax.set_box_aspect([12.8, 6.8, 6.8], zoom=1.0)
+ax.tick_params(pad=0)
+ax.set_yticks([-3, 0, 3])   # the orthogonal axis is foreshortened: fewer ticks keep the labels apart
+ax.set_xlabel("$u$", labelpad=0)
+ax.set_ylabel(r"$\sqrt{x_1^2+x_2^2}$", labelpad=-2)
+ax.zaxis.set_rotate_label(False)
+ax.set_zlabel("$x_3$", labelpad=-4)
 
-ax.legend(loc="lower left", fontsize=9)
+ax.legend(loc="upper left", bbox_to_anchor=(0.08, 0.90), fontsize=7, frameon=False, handlelength=1.5, ncol=4,
+          columnspacing=1.0, borderaxespad=0.0)
 
-# z-axis label: set_zlabel is clipped by bbox_inches="tight".
-# Place text in 3D data coords just above the top of the z-axis spine
-# (x_min, y_min, z_max+offset) so it aligns exactly with the axis.
-_xM, _ym = ax.get_xlim()[1], ax.get_ylim()[0]
-_zM = ax.get_zlim()[1]
-ax.text(_xM, _ym, _zM + 0.5, "$x_3$", fontsize=12, ha="center", va="bottom")
-
-plt.savefig(OUT, dpi=150, bbox_inches="tight", pad_inches=0.3)
-plt.close()
+# The canvas is saved whole (a tight bounding box clips the labels of 3D axes) and the white margin
+# is then cropped from the image.
+fig.savefig(OUT, dpi=400, facecolor="white")
+plt.close(fig)
+img = Image.open(OUT).convert("RGB")
+box = ImageOps.invert(img).getbbox()
+m = 12   # margin in pixels
+img.crop((max(box[0] - m, 0), max(box[1] - m, 0), min(box[2] + m, img.width), min(box[3] + m, img.height))).save(OUT)
 print(f"Saved {OUT}")

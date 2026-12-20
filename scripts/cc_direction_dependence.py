@@ -135,11 +135,11 @@ def main():
 def predicted_amplitude(configs=None, zs=(0.5, 1.0, 1.5)):
     """(E_towards - E_away)/(E_towards + E_away) along the projected axis, for (alpha_high, t0, theta_obs)
     on the CatWISE curve: by default the points of pantheon_catwise_axis.points(), read from the joint landscape
-    of plot_observer_ball_landscape.py."""
+    of plot_light_cone_landscape.py."""
     if configs is None:
         import pantheon_catwise_axis as PCA
         configs = [(ah, t0, th) for t0, th, ah in PCA.points()]
-    import fit_observer_ball as OB
+    import light_cone_ball as OB
     import projected_hyperconical as PH
     import sector_geometry as G
     res = []

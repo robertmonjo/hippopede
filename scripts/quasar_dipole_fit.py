@@ -38,6 +38,7 @@ ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 import pantheon_offaxis_direction as T  # noqa: E402
+import reference_point as R  # noqa: E402
 import sector_geometry as G  # noqa: E402
 from parameters import P  # noqa: E402
 
@@ -119,13 +120,12 @@ def solve_theta(d_abs, target):
 
 
 def options():
-    """--from-average-fit: alpha_high of fit_sector_average.py, a dense grid of t0 and outputs with the
-    suffix _sector_average_alpha (used by plot_observer_sky.py --landscape)."""
+    """Default: t0 and alpha_high of the reference point (reference_point.py) plus the t0 values of
+    parameters.json.  --alpha-high: that index on a geometric grid of t0, outputs with the suffix _ah<value>."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--from-average-fit", action="store_true")
     ap.add_argument("--alpha-high", type=float, default=None, help="any alpha_high; outputs get the suffix _ah<value>")
     ap.add_argument("--t0-range", nargs=2, type=float, default=tuple(P["DIPOLE_T0_RANGE"]), metavar=("MIN", "MAX"),
-                    help="range of the t0 grid (geometric) with --alpha-high or --from-average-fit")
+                    help="range of the t0 grid (geometric) with --alpha-high")
     ap.add_argument("--t0-n", type=int, default=10, help="number of t0 values in that grid")
     ap.add_argument("--theta-obs", nargs="+", type=float, default=None, help="observer sectors [deg] (default THETA_OBS)")
     ap.add_argument("--out-suffix", default="", help="appended to the output suffix, e.g. _wide")
@@ -134,10 +134,8 @@ def options():
         THETA_OBS[:] = args.theta_obs
     if args.alpha_high is not None:
         ah, suffix = args.alpha_high, "_ah" + f"{args.alpha_high:g}".replace(".", "p") + args.out_suffix
-    elif args.from_average_fit:
-        ah = json.loads((ROOT / "json" / "fit_sector_average.json").read_text())["cases"]["high"]["alpha_high"]
-        suffix = "_sector_average_alpha"
     else:
+        T.set_alpha_high(R.load()[2])
         return None, ""
     T.set_alpha_high(ah)
     return [float(t) for t in np.round(np.geomspace(*args.t0_range, args.t0_n), 3)], suffix
@@ -146,7 +144,7 @@ def options():
 def main():
     t0_list, suffix = options()
     _, d_geo, lb_geo = excess_vector()
-    t_ref = float(json.loads((ROOT / "json" / "t0_summary.json").read_text())["figure_t0"])
+    t_ref = R.load()[0] if t0_list is None else None   # the --alpha-high runs come before the reference point
     print(f"x = {X_SLOPE:.3f}; D_geo = {d_geo:.4f} +- {SIG_GEO:.4f} towards (l,b) = ({lb_geo[0]:.1f}, {lb_geo[1]:.1f})")
     out = {"x": X_SLOPE, "D_geo": d_geo, "sigma": SIG_GEO, "excess_lb": lb_geo, "theta_obs_grid": THETA_OBS,
            "reference_t0": t_ref, "runs": []}

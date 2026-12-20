@@ -1,7 +1,7 @@
 """Joint chi2 of CC + SN + CatWISE + Quaia for isotropic models with and without a phenomenological dipole,
 compared with the light-cone average of the hippopede.
 
-The dipole data enter as in the joint fit of Sect. 3.6 (plot_ball_zoom_unbinned.py, fit_ball_unbinned.py): the
+The dipole data enter as in the joint fit of Sect. 4.5 (plot_ball_zoom_unbinned.py, fit_ball_unbinned.py): the
 CatWISE excess amplitude, chi2 = ((A - D_geo)/sigma)^2, and the excess amplitudes of the three Quaia slices,
 chi2 = sum_i ((A_i - a_i)/s_i)^2; directions are not compared, so every model has a free dipole direction.
 Models (the chronometers and the unbinned supernovae, from fit_ball_unbinned.json):
@@ -31,7 +31,7 @@ import data_loaders as DL  # noqa: E402
 import pantheon_offaxis_direction as T  # noqa: E402
 
 ROOT = SCRIPT_DIR.parent
-JSON = ROOT / "json"   # numerical outputs; figures/ holds the png/pdf
+JSON = ROOT / "json"   # numerical outputs; figs/ holds the figures of the paper
 
 
 def main():
