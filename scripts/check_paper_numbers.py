@@ -238,7 +238,7 @@ def main():
     sec = {s["theta"]: s for s in kin["sectors"]}
     sax = {s["theta"]: s for s in kin_ax["sectors"]}
     lcdm = row(fit, "LCDM")["chi2"]
-    cone = row(fit, "light cone, reference point")
+    cone = {r["theta_obs"]: r for r in fit["rows"] if r["model"].startswith("light cone ")}
     AH_MS = P["ALPHA_HIGH_MONJO_SASI"]
     q0_obs, q0_err = P["Q0_OBSERVED"][0]["q"], P["Q0_OBSERVED"][0]["err"]
     zt_obs, zt_err = P["ZT_OBSERVED"][1]["z"], P["ZT_OBSERVED"][1]["err"]
@@ -304,7 +304,7 @@ def main():
         ("reference t0 of Table fit", "2.85", fit["reference_t0"]),
         ("LCDM chi2", "101.44", lcdm),
         ("LCDM Omega_m", "0.333", row(fit, "LCDM")["Omega_m"]),
-        ("axial chi2", "101.48", row(fit, "projected 0")["chi2"]),
+        ("axial chi2", "101.48", row(fit, "hyperconical, alpha(z)")["chi2"]),
         ("abstract: axial dchi2", "0.05", row(fit, "hyperconical, alpha(z)")["dchi2"]),
         ("constant alpha dchi2", "10.57", row(fit, "hyperconical, constant alpha_low")["dchi2"]),
         ("constant alpha dchi2, rounded in the text", "10.6", row(fit, "hyperconical, constant alpha_low")["dchi2"]),
@@ -313,20 +313,15 @@ def main():
         ("unprojected best (30, t0 free) dchi2", "68.87", row(fit, "unprojected 30 t0 free")["dchi2"]),
         ("abstract: unprojected dchi2 >= 69", "69", min(r["dchi2"] for r in fit["rows"] if r["model"].startswith("unprojected"))),
         ("unprojected best t0", "1.44", row(fit, "unprojected 30 t0 free")["t0"]),
-        ("projected, largest dchi2 up to 20 deg", "0.16", max(row(fit, f"projected {th}")["dchi2"] for th in (0, 1, 2, 5, 10, 15, 20))),
-        ("projected 60 dchi2, rounded in the text", "9.6", row(fit, "projected 60")["dchi2"]),
-        ("light cone at the reference point: dchi2", "-0.33", cone["dchi2"]),
-        ("light cone at the reference point: n_p", "5", cone["k"]),
-        ("light cone at the reference point: largest sector in the ball", "41", cone["ball_sectors_deg"][1]),
-        ("t0 bound 30 deg 1 sigma", "2.50", fit["t0_lower_bound_1sigma"]["30"]),
-        ("t0 bound 30 deg 2 sigma", "1.84", fit["t0_lower_bound_2sigma"]["30"]),
-        ("t0 bound 45 deg 1 sigma", "3.57", fit["t0_lower_bound_1sigma"]["45"]),
-        ("t0 bound 45 deg 2 sigma", "2.64", fit["t0_lower_bound_2sigma"]["45"]),
-        ("t0 bound 60 deg 1 sigma", "4.49", fit["t0_lower_bound_1sigma"]["60"]),
-        ("t0 bound 60 deg 2 sigma", "3.36", fit["t0_lower_bound_2sigma"]["60"]),
-        ("abstract: t0 > 3.4 at 60 deg (2 sigma)", "3.4", fit["t0_lower_bound_2sigma"]["60"]),
-        ("abstract: t0 > 2.6 at 45 deg (2 sigma)", "2.6", fit["t0_lower_bound_2sigma"]["45"]),
-        ("t0 bound 15 deg 1 sigma", "1.3", fit["t0_lower_bound_1sigma"]["15"]),
+        ("light cone 0 deg: dchi2", "-0.37", cone[0]["dchi2"]),
+        ("light cone 30 deg: dchi2", "-0.13", cone[30]["dchi2"]),
+        ("light cone 0 deg: alpha_high", "0.386", cone[0]["alpha_high"]),
+        ("light cone 30 deg: alpha_high", "0.366", cone[30]["alpha_high"]),
+        ("light cone: dchi2 change between 0 and 30 deg", "0.24", cone[30]["dchi2"] - cone[0]["dchi2"]),
+        ("light cone rows: n_p", "5", max(r["k"] for r in cone.values())),
+        ("light cone, reference observer: largest sector in the ball", "41", cone[fit["reference_theta_obs"]]["ball_sectors_deg"][1]),
+        ("light cone, observer at 30 deg: largest sector in the ball", "63", cone[30]["ball_sectors_deg"][1]),
+        ("light cone, reference observer sector", "8", fit["reference_theta_obs"]),
         # Sect. 4.3: direction dependence (sector_reach.py, pantheon_offaxis_direction.py)
         ("z_h at the reference point", "3.3", reach["axis_observer"]["z_h"]),
         ("off-axis best improvement (max over t0)", "1.8", -min(g["dchi2_offaxis_vs_axis"] for g in off["grid"])),
@@ -390,8 +385,8 @@ def main():
     if TEX.exists():
         tex = accepted(TEX.read_text(encoding="utf-8"))
         for label, name in (("datasets", "chronometers"), ("fit", "fit_cc_pantheon"), ("light", "light_weight_comparison")):
-            table = (ROOT / "tables" / f"{name}.tex").read_text(encoding="utf-8").strip()
-            checks.append((f"Table {label} in the paper equals tables/{name}.tex", "1", float(table in tex)))
+            checks.append((f"Table {label} in the paper is included from tables/{name}.tex", "1",
+                           float(("\\input{tables/" + name + "}") in tex)))
     else:
         print("tables/*.tex not compared with the manuscript, which is not in this directory")
     failed = 0

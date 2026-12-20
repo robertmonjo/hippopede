@@ -36,7 +36,7 @@ outputs. The figures of the paper, and only those, are written to `figs/`; numer
 | Double-precision evaluation at high redshift (Appendix G) | `verify_high_z.py` | `json/verify_high_z.json` |
 | Fig. 1 | `hippopede_growth_3d.py` | `figs/hippopede_growth_3d.png` |
 | Reference point: minimum of the light-cone average fitted to the chronometers, the unbinned supernovae and the CatWISE amplitude (Sect. 4.5), used by every row below | `reference_point.py` | `json/reference_point.json` |
-| Fits of every sector, projected and unprojected, at the reference t0 and with t0 free; t0 bounds per sector; light-cone average at the reference point (Sect. 4.2) | `HIPPOPEDE_THETA_MAX_DEG=90 fit_cc_pantheon.py` | `json/fit_cc_pantheon.json` |
+| Fits of flat LCDM, the hyperconical history with constant and running index, the unprojected sectors at the reference t0 and with t0 free, and the light-cone average at the reference t0 for several observer sectors with alpha_high fitted per sector (Sect. 4.2) | `HIPPOPEDE_THETA_MAX_DEG=90 fit_cc_pantheon.py` | `json/fit_cc_pantheon.json` |
 | Table 2 | `table_fit_cc_pantheon.py` | `tables/fit_cc_pantheon.tex` |
 | q0, z_t and spread of E at the reference point, sector of a source for the axis observer (Sect. 4.1) | `sector_kinematics.py` | `json/sector_kinematics.json` |
 | z_t with the index fitted to the axial sector, at the reference t0 (Sect. 4.1) | `sector_kinematics.py --axial-alpha` | `json/sector_kinematics_axial_alpha.json` |

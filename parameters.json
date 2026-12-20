@@ -540,5 +540,30 @@
   ],
   "unit": "t0 in units of the Hubble time",
   "source": "analysis choice (this work): points of the CatWISE curve of the joint landscape at which the model is evaluated"
+ },
+ "TABLE_LIGHT_CONE_THETA_OBS": {
+  "value": [
+   0.0,
+   15.0,
+   20.0,
+   30.0
+  ],
+  "unit": "deg",
+  "source": "analysis choice (this work): observer sectors of the light-cone rows of Table 2, besides the sector of the reference point"
+ },
+ "TABLE_ALPHA_HIGH_STEP": {
+  "value": 0.005,
+  "unit": "dimensionless",
+  "source": "analysis choice (this work): step of the alpha_high scan that brackets the minimum before the bounded refinement, light-cone rows of Table 2"
+ },
+ "TABLE_THETA_OBS_REACH_STEP": {
+  "value": 0.5,
+  "unit": "deg",
+  "source": "analysis choice (this work): step of the scan for the largest observer sector at which the light-cone average is defined at the reference t0"
+ },
+ "TABLE_THETA_OBS_REACH_MAX": {
+  "value": 60.0,
+  "unit": "deg",
+  "source": "analysis choice (this work): upper end of the scan for the largest observer sector at which the light-cone average is defined at the reference t0"
  }
 }
