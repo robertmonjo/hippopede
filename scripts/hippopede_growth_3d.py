@@ -81,9 +81,11 @@ def shaded_facecolors(u, y, z, base_color) -> np.ndarray:
     return np.clip(fc, 0, 1)
 
 
-# Single-column figure: drawn at its printed width (3.4 in) so that the fonts keep their size in the paper.
-plt.rcParams.update({"font.size": 8})
-fig = plt.figure(figsize=(3.4, 2.7))
+# Single-column figure: after cropping its width is close to the column width of the journal (3.31 in), so
+# the fonts are printed at about the sizes set here, smaller than the 9 pt of the caption.
+plt.rcParams.update({"font.size": 7, "xtick.labelsize": 6, "ytick.labelsize": 6, "axes.labelsize": 7,
+                     "grid.linewidth": 0.5, "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6})
+fig = plt.figure(figsize=(3.7, 2.9))
 ax = fig.add_subplot(111, projection="3d")
 fig.subplots_adjust(left=-0.06, right=0.90, bottom=0.04, top=1.0)
 
@@ -111,9 +113,9 @@ ax.set_yticks([-3, 0, 3])   # the orthogonal axis is foreshortened: fewer ticks 
 ax.set_xlabel("$u$", labelpad=0)
 ax.set_ylabel(r"$\sqrt{x_1^2+x_2^2}$", labelpad=-2)
 ax.zaxis.set_rotate_label(False)
-ax.set_zlabel("$x_3$", labelpad=-4)
+ax.set_zlabel("$x_3$", labelpad=-6)
 
-ax.legend(loc="upper left", bbox_to_anchor=(0.08, 0.90), fontsize=7, frameon=False, handlelength=1.5, ncol=4,
+ax.legend(loc="upper left", bbox_to_anchor=(0.08, 0.90), fontsize=6.5, frameon=False, handlelength=1.5, ncol=4,
           columnspacing=1.0, borderaxespad=0.0)
 
 # The canvas is saved whole (a tight bounding box clips the labels of 3D axes) and the white margin
@@ -124,4 +126,4 @@ img = Image.open(OUT).convert("RGB")
 box = ImageOps.invert(img).getbbox()
 m = 12   # margin in pixels
 img.crop((max(box[0] - m, 0), max(box[1] - m, 0), min(box[2] + m, img.width), min(box[3] + m, img.height))).save(OUT)
-print(f"Saved {OUT}")
+print(f"Saved {OUT}; printed width {(box[2] - box[0] + 2 * m) / 400:.2f} in")
